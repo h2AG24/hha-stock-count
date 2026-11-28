@@ -1,1325 +1,1850 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HHA Stock Count — iOS Liquid Glass WMS &amp; Cloud Sync</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS for direct Excel (.xlsx, .xls, .csv) file parsing -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HHA Stock Count — Stock Count & Reconciliation</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --ios-blue: #007aff;
-      --ios-blue-dark: #005ecb;
-      --ios-green: #34c759;
-      --ios-teal: #0d9488;
+      color-scheme: light dark;
+      --bg-1: #dbeafe;
+      --bg-2: #eff6ff;
+      --bg-3: #e0e7ff;
+      --glass-bg: rgba(255, 255, 255, 0.74);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.68);
+      --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --row-hover: rgba(59, 130, 246, 0.06);
+      --row-border: rgba(148, 163, 184, 0.22);
+      --input-bg: rgba(255, 255, 255, 0.9);
+      --input-border: rgba(148, 163, 184, 0.45);
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, 0.14);
+      --ok-row: rgba(16, 185, 129, 0.14);
+      --ok-bg: rgba(16, 185, 129, 0.18);
+      --ok-text: #047857;
+      --short-row: rgba(239, 68, 68, 0.14);
+      --short-bg: rgba(239, 68, 68, 0.18);
+      --short-text: #b91c1c;
+      --over-row: rgba(59, 130, 246, 0.14);
+      --over-bg: rgba(59, 130, 246, 0.18);
+      --over-text: #1d4ed8;
+      --pill-bg: rgba(255, 255, 255, 0.65);
+      --toast-bg: rgba(15, 23, 42, 0.94);
+      --toast-text: #f8fafc;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
-      background:
-        radial-gradient(circle at 10% 8%, rgba(56, 189, 248, 0.26) 0%, transparent 42%),
-        radial-gradient(circle at 88% 12%, rgba(129, 140, 248, 0.24) 0%, transparent 45%),
-        radial-gradient(circle at 52% 94%, rgba(45, 212, 191, 0.2) 0%, transparent 48%),
-        linear-gradient(145deg, #e7eef8 0%, #f3f6fc 50%, #e4ecf7 100%);
-      background-attachment: fixed;
-      color: #0f172a;
-      font-size: 12.5px;
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-1: #172554;
+        --bg-2: #0b0f19;
+        --bg-3: #1e1b4b;
+        --glass-bg: rgba(20, 26, 40, 0.74);
+        --glass-strong: rgba(24, 32, 50, 0.92);
+        --glass-border: rgba(255, 255, 255, 0.14);
+        --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --row-hover: rgba(96, 165, 250, 0.1);
+        --row-border: rgba(148, 163, 184, 0.16);
+        --input-bg: rgba(15, 23, 42, 0.78);
+        --input-border: rgba(148, 163, 184, 0.28);
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.18);
+        --ok-row: rgba(16, 185, 129, 0.18);
+        --ok-bg: rgba(16, 185, 129, 0.24);
+        --ok-text: #6ee7b7;
+        --short-row: rgba(239, 68, 68, 0.18);
+        --short-bg: rgba(239, 68, 68, 0.24);
+        --short-text: #fca5a5;
+        --over-row: rgba(59, 130, 246, 0.18);
+        --over-bg: rgba(59, 130, 246, 0.24);
+        --over-text: #93c5fd;
+        --pill-bg: rgba(30, 41, 59, 0.68);
+        --toast-bg: rgba(248, 250, 252, 0.94);
+        --toast-text: #0f172a;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg-1: #172554;
+      --bg-2: #0b0f19;
+      --bg-3: #1e1b4b;
+      --glass-bg: rgba(20, 26, 40, 0.74);
+      --glass-strong: rgba(24, 32, 50, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --row-hover: rgba(96, 165, 250, 0.1);
+      --row-border: rgba(148, 163, 184, 0.16);
+      --input-bg: rgba(15, 23, 42, 0.78);
+      --input-border: rgba(148, 163, 184, 0.28);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --ok-row: rgba(16, 185, 129, 0.18);
+      --ok-bg: rgba(16, 185, 129, 0.24);
+      --ok-text: #6ee7b7;
+      --short-row: rgba(239, 68, 68, 0.18);
+      --short-bg: rgba(239, 68, 68, 0.24);
+      --short-text: #fca5a5;
+      --over-row: rgba(59, 130, 246, 0.18);
+      --over-bg: rgba(59, 130, 246, 0.24);
+      --over-text: #93c5fd;
+      --pill-bg: rgba(30, 41, 59, 0.68);
+      --toast-bg: rgba(248, 250, 252, 0.94);
+      --toast-text: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
       margin: 0;
       padding: 0;
-      -webkit-font-smoothing: antialiased;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 10%, var(--bg-1) 0%, transparent 48%),
+        radial-gradient(circle at 88% 15%, var(--bg-3) 0%, transparent 50%),
+        linear-gradient(160deg, var(--bg-2) 0%, var(--bg-2) 100%);
     }
 
-    /* iOS 26 Liquid Glass Surface */
-    .liquid-glass {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.46) 100%);
-      backdrop-filter: blur(28px) saturate(195%);
-      -webkit-backdrop-filter: blur(28px) saturate(195%);
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, 0.82);
-      box-shadow:
-        0 14px 36px -8px rgba(15, 23, 42, 0.09),
-        0 4px 12px -2px rgba(15, 23, 42, 0.04),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-        inset 0 -1px 1px rgba(255, 255, 255, 0.35);
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom)) 12px;
+      overflow: hidden;
     }
 
-    .liquid-glass-nav {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.54) 100%);
-      backdrop-filter: blur(32px) saturate(200%);
-      -webkit-backdrop-filter: blur(32px) saturate(200%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow:
-        0 6px 24px rgba(15, 23, 42, 0.05),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+    .glass {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border-radius: 18px;
     }
 
-    .liquid-pill-strip {
-      background: rgba(255, 255, 255, 0.52);
-      backdrop-filter: blur(20px) saturate(185%);
-      -webkit-backdrop-filter: blur(20px) saturate(185%);
-      border: 1px solid rgba(255, 255, 255, 0.78);
-      border-radius: 999px;
-      box-shadow:
-        0 6px 20px rgba(15, 23, 42, 0.05),
-        inset 0 1px 1px rgba(255, 255, 255, 0.92);
-    }
-
-    /* Glass Inputs & Selects */
-    .glass-input {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      border-radius: 12px;
-      height: 33px;
-      padding: 2px 11px;
-      font-size: 12.5px;
-      color: #0f172a;
-      outline: none;
-      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 0 rgba(255, 255, 255, 0.85);
-      transition: all 0.18s ease;
-    }
-    .glass-input:focus {
-      background: rgba(255, 255, 255, 0.94);
-      border-color: rgba(0, 122, 255, 0.55);
-      box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.16), inset 0 1px 2px rgba(15, 23, 42, 0.03);
-    }
-
-    .glass-select {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      border-radius: 12px;
-      height: 33px;
-      padding: 0 10px;
-      font-size: 12.5px;
-      color: #0f172a;
-      outline: none;
-      cursor: pointer;
-      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 0 rgba(255, 255, 255, 0.85);
-      transition: all 0.18s ease;
-    }
-    .glass-select:focus {
-      background: rgba(255, 255, 255, 0.94);
-      border-color: rgba(0, 122, 255, 0.55);
-      box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.16);
-    }
-
-    /* iOS Liquid Glass Pill Buttons */
-    .glass-btn-outline {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.58) 100%);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.92);
-      color: #007aff;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 12px;
-      padding: 6px 15px;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-      display: inline-flex;
+    /* TOPBAR */
+    .topbar {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+      min-height: 42px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #007aff, #38bdf8);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
       white-space: nowrap;
     }
-    .glass-btn-outline:hover {
-      background: rgba(255, 255, 255, 0.96);
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(0, 122, 255, 0.15);
-    }
-    .glass-btn-outline:active {
-      transform: scale(0.96);
-    }
 
-    .glass-btn-primary {
-      background: linear-gradient(180deg, rgba(10, 132, 255, 0.93) 0%, rgba(0, 102, 224, 0.96) 100%);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      color: #ffffff;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 12px;
-      padding: 6px 16px;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 122, 255, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.65);
-      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .glass-btn-primary:hover {
-      filter: brightness(1.06);
-      transform: translateY(-1px);
-      box-shadow: 0 8px 22px rgba(0, 122, 255, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.75);
-    }
-    .glass-btn-primary:active {
-      transform: scale(0.96);
-    }
-
-    .glass-btn-teal {
-      background: linear-gradient(180deg, rgba(20, 184, 166, 0.93) 0%, rgba(13, 148, 136, 0.96) 100%);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      color: #ffffff;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 12px;
-      padding: 6px 16px;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.26), inset 0 1px 1px rgba(255, 255, 255, 0.65);
-      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .glass-btn-teal:hover {
-      filter: brightness(1.06);
-      transform: translateY(-1px);
-      box-shadow: 0 8px 22px rgba(13, 148, 136, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.75);
-    }
-    .glass-btn-teal:active {
-      transform: scale(0.96);
-    }
-
-    /* Segmented Control (iOS Glass Pill) */
-    .ios-segmented {
-      background: rgba(118, 118, 128, 0.12);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 999px;
-      padding: 2.5px;
-      border: 1px solid rgba(255, 255, 255, 0.65);
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-    }
-
-    /* Glass Data Table */
-    .stock-table th {
-      background: rgba(248, 250, 252, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      color: #334155;
-      font-weight: 600;
+    .brand-sub {
       font-size: 11px;
-      border-bottom: 1px solid rgba(203, 213, 225, 0.75);
-      border-right: 1px solid rgba(226, 232, 240, 0.55);
-      padding: 8px 10px;
-      text-align: left;
+      color: var(--text-muted);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .theme-pills {
+      display: inline-flex;
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 2px;
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .theme-btn.active {
+      background: var(--glass-strong);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      flex-shrink: 0;
+    }
+
+    .status-pill.online .status-dot {
+      background: #10b981;
+    }
+
+    /* CONTROLS ROW (iPad / MacBook side-by-side) */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .panel {
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .chip {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .filter-line, .import-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    select {
+      padding: 4px 7px;
+      flex-shrink: 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 90px;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 4px 22px 4px 8px;
+    }
+
+    .clear-x {
+      position: absolute;
+      right: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 0 3px;
+    }
+
+    .btn {
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .btn-sync {
+      background: linear-gradient(135deg, #007aff, #2563eb);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .btn-ghost {
+      background: var(--pill-bg);
+      color: var(--text-main);
+    }
+
+    .hint-text {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* SUMMARY STRIP */
+    .summary-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 12px;
+      font-size: 11px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .summary-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* TABLE / LIST CARD */
+    .table-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      font-size: 11px;
+      border-bottom: 1px solid var(--row-border);
+      flex-shrink: 0;
+    }
+
+    .table-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+      white-space: nowrap;
+    }
+
+    .confirm-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 12px;
+      background: var(--short-bg);
+      color: var(--short-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .confirm-bar.show {
+      display: flex;
+    }
+
+    .table-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* DESKTOP & IPAD FIXED TABLE */
+    table.desktop-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    table.desktop-table thead th {
       position: sticky;
       top: 0;
-      z-index: 10;
-    }
-    .stock-table td {
-      border-bottom: 1px solid rgba(226, 232, 240, 0.55);
-      border-right: 1px solid rgba(241, 245, 249, 0.5);
-      padding: 7px 10px;
-      font-size: 12.5px;
-      color: #0f172a;
-      white-space: nowrap;
-      transition: background-color 0.15s ease;
-    }
-    .stock-table tr:hover td {
-      background-color: rgba(255, 255, 255, 0.68);
-    }
-    .stock-table tr.row-matched td {
-      background-color: rgba(220, 252, 231, 0.68);
-    }
-    .stock-table tr.row-short td {
-      background-color: rgba(254, 226, 226, 0.68);
-    }
-    .stock-table tr.row-over td {
-      background-color: rgba(219, 234, 254, 0.68);
-    }
-    .stock-table tr.row-scanned td {
-      animation: flashHighlight 1.1s ease;
-    }
-    .stock-table tbody tr {
-      content-visibility: auto;
-      contain-intrinsic-size: 38px;
+      z-index: 2;
+      background: var(--glass-strong);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 5px;
+      border-bottom: 1px solid var(--row-border);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    @keyframes flashHighlight {
-      0% { background-color: rgba(254, 240, 138, 0.95); }
-      100% { background-color: transparent; }
+    table.desktop-table tbody tr {
+      border-bottom: 1px solid var(--row-border);
+      content-visibility: auto;
+      contain-intrinsic-size: 38px;
+      transition: background-color 0.14s ease;
+    }
+
+    table.desktop-table tbody tr:hover {
+      background: var(--row-hover);
+    }
+
+    table.desktop-table tbody tr.row-match { background: var(--ok-row); }
+    table.desktop-table tbody tr.row-short { background: var(--short-row); }
+    table.desktop-table tbody tr.row-over  { background: var(--over-row); }
+
+    table.desktop-table td {
+      padding: 5px 5px;
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .td-wrap {
+      white-space: normal !important;
+      line-height: 1.22;
+    }
+
+    .sub-line {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .type-badge {
+      display: inline-block;
+      padding: 2px 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .type-soh {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .type-holding {
+      background: rgba(245, 158, 11, 0.2);
+      color: #b45309;
+    }
+
+    :root[data-theme="dark"] .type-holding { color: #fcd34d; }
+
+    .num-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .count-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+    }
+
+    .step-btn {
+      width: 20px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1px solid var(--input-border);
+      background: var(--pill-bg);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .count-input {
+      width: 36px;
+      height: 22px;
+      text-align: center;
+      padding: 0 2px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recon-pill {
+      display: inline-block;
+      padding: 2px 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .recon-none  { background: var(--pill-bg); color: var(--text-muted); }
+    .recon-match { background: var(--ok-bg); color: var(--ok-text); }
+    .recon-short { background: var(--short-bg); color: var(--short-text); }
+    .recon-over  { background: var(--over-bg); color: var(--over-text); }
+
+    .remark-input {
+      width: 100%;
+      height: 22px;
+      padding: 0 6px;
+      font-size: 10.5px;
+    }
+
+    .footer-total {
+      display: grid;
+      grid-template-columns: 1fr 70px 84px 62px 1.1fr;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--glass-strong);
+      border-top: 1px solid var(--row-border);
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    /* MOBILE CARD LIST (hidden on iPad/MacBook) */
+    .mobile-cards {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+    }
+
+    .m-card {
+      border: 1px solid var(--row-border);
+      background: var(--glass-strong);
+      border-radius: 14px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .m-card.row-match { background: var(--ok-row); border-color: var(--ok-text); }
+    .m-card.row-short { background: var(--short-row); border-color: var(--short-text); }
+    .m-card.row-over  { background: var(--over-row); border-color: var(--over-text); }
+
+    .m-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .m-card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .m-card-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .m-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--row-border);
+    }
+
+    .m-step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--input-border);
+      background: var(--pill-bg);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .m-count-input {
+      width: 48px;
+      height: 30px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* PHONE BOTTOM NAVIGATION BAR */
+    .mobile-nav {
+      display: none;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 20px;
+      justify-content: space-around;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .m-nav-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .m-nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 14px;
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .load-more-row {
+      padding: 8px;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      right: 14px;
+      bottom: 68px;
+      z-index: 50;
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show { display: flex; }
+
+    .modal-card {
+      width: min(440px, 100%);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    video {
+      width: 100%;
+      max-height: 240px;
+      border-radius: 12px;
+      background: #000;
+      object-fit: cover;
+    }
+
+    /* PHONE BREAKPOINT (<= 767px) */
+    @media (max-width: 767px) {
+      .app-shell {
+        padding: calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom)) 8px;
+        gap: 6px;
+      }
+
+      .brand-sub { display: none; }
+      .theme-btn { padding: 3px 6px; font-size: 10px; }
+      .status-pill { font-size: 10px; padding: 3px 7px; }
+
+      .controls-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .filter-line, .import-line {
+        flex-wrap: wrap;
+      }
+
+      /* Phone Tab Visibility */
+      body[data-mobile-tab="list"] .controls-row { display: none; }
+      body[data-mobile-tab="scan"] #panelImport { display: none; }
+      body[data-mobile-tab="scan"] .table-card { display: none; }
+      body[data-mobile-tab="sync"] #panelScan { display: none; }
+      body[data-mobile-tab="sync"] .table-card { display: none; }
+
+      table.desktop-table { display: none; }
+      .mobile-cards { display: flex; }
+      .mobile-nav { display: flex; }
+
+      .footer-total {
+        grid-template-columns: auto auto auto auto 1fr;
+        font-size: 10.5px;
+        padding: 6px 8px;
+      }
+    }
+
+    /* IPAD PORTRAIT / COMPACT TABLET (768px - 1024px) */
+    @media (min-width: 768px) and (max-width: 1024px) {
+      .app-shell { padding: 8px 10px; }
+      .brand-sub { display: none; }
+      table.desktop-table { font-size: 10.5px; }
+      table.desktop-table thead th, table.desktop-table td { padding: 5px 4px; }
+      .count-input { width: 32px; }
+      .step-btn { width: 18px; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- iOS 26 Liquid Glass Navigation Header -->
-  <header class="liquid-glass-nav sticky top-0 z-30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5">
-      <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[#007aff] to-[#38bdf8] flex items-center justify-center text-white font-bold text-[12px] shadow-[0_4px_12px_rgba(0,122,255,0.35),inset_0_1px_1px_rgba(255,255,255,0.8)]">
-        H
+<body data-mobile-tab="list">
+  <div class="app-shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-badge">H</div>
+        <div class="brand-title">HHA Stock Count</div>
+        <div class="brand-sub">Stock Count &amp; Reconciliation (စာရင်းကိုက်/မကိုက် စစ်ဆေးရန်)</div>
       </div>
-      <span class="font-bold tracking-tight text-[15px] text-slate-900">HHA Stock Count</span>
-      <span class="text-slate-300 hidden sm:inline">|</span>
-      <span class="text-slate-600 font-medium hidden sm:inline text-[12px]">Stock Count &amp; Reconciliation (စာရင်းကိုက်/မကိုက် စစ်ဆေးရန်)</span>
-    </div>
-    <div class="flex items-center gap-2 text-[11px] text-slate-700 bg-white/70 backdrop-blur-md px-3 py-1 rounded-full border border-white/85 shadow-2xs">
-      <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
-      <span id="cloudStatusText" class="font-semibold">Live Cloud Synced</span>
-    </div>
-  </header>
+      <div class="topbar-right">
+        <div class="theme-pills" role="group" aria-label="Theme Mode">
+          <button type="button" class="theme-btn active" data-theme-mode="auto" onclick="setThemeMode('auto')">Auto</button>
+          <button type="button" class="theme-btn" data-theme-mode="light" onclick="setThemeMode('light')">Light</button>
+          <button type="button" class="theme-btn" data-theme-mode="dark" onclick="setThemeMode('dark')">Dark</button>
+        </div>
+        <div id="syncStatusPill" class="status-pill" title="Firebase Realtime Database status">
+          <span class="status-dot"></span>
+          <span id="syncStatusText">Offline</span>
+        </div>
+      </div>
+    </header>
 
-  <!-- TOP TWO LIQUID GLASS PANELS: 1. Scan & Filter | 2. Import PivotGrid Excel -->
-  <section class="w-full px-3.5 pt-3.5 pb-2">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
+    <section class="controls-row">
+      <div id="panelScan" class="panel glass">
+        <div class="panel-head">
+          <span class="panel-title">1. Scan &amp; Filter</span>
+          <span class="chip">Instant O(1) Lookup</span>
+        </div>
+        <div class="filter-line">
+          <div class="seg-group" role="group" aria-label="Stock Type">
+            <button type="button" class="seg-btn active" data-type="ALL" onclick="setStockType('ALL')">All</button>
+            <button type="button" class="seg-btn" data-type="SOH" onclick="setStockType('SOH')">SOH</button>
+            <button type="button" class="seg-btn" data-type="HOLDING" onclick="setStockType('HOLDING')">Holding</button>
+          </div>
+          <select id="statusFilter" onchange="onFilterChange()">
+            <option value="ALL">Status: All</option>
+            <option value="MATCHED">စာရင်းကိုက် (Matched)</option>
+            <option value="SHORT">အလို (Short)</option>
+            <option value="OVER">အပို (Over)</option>
+            <option value="UNCOUNTED">မကောက်ရသေး</option>
+          </select>
+          <div class="search-wrap">
+            <input id="barcodeInput" type="text" class="search-input" placeholder="Scan Barcode / Code (+1) or Search..." onkeydown="onSearchKeyDown(event)" oninput="onSearchInput()" />
+            <button type="button" class="clear-x" onclick="clearSearch()" title="Clear">×</button>
+          </div>
+          <button type="button" class="btn btn-ghost" onclick="openCamModal()">Cam</button>
+        </div>
+        <div class="hint-text">Type to filter, or scan / press <strong>Enter</strong> to add <strong>+1 Count</strong>.</div>
+      </div>
 
-      <!-- CARD 1: Scan & Filter -->
-      <div class="liquid-glass p-4 flex flex-col justify-between">
+      <div id="panelImport" class="panel glass">
+        <div class="panel-head">
+          <span class="panel-title">2. Import PivotGrid Excel</span>
+          <span class="chip">Auto-splits SOH &amp; Holding</span>
+        </div>
+        <div class="import-line">
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" hidden onchange="handleExcelFileUpload(event)" />
+          <button type="button" class="btn btn-primary" onclick="document.getElementById('excelFileInput').click()">
+            <span>↑ Upload Excel (.xlsx / .xls / .csv)</span>
+          </button>
+          <button type="button" class="btn btn-sync" id="syncBtn" onclick="syncCloudNow()">
+            <span>↻ Sync</span>
+          </button>
+          <span id="fileMetaText" class="hint-text">No file loaded</span>
+        </div>
+        <div class="hint-text">Auto-detects Cin7 PivotGrid headers and splits SOH &amp; Holding rows.</div>
+      </div>
+    </section>
+
+    <section class="summary-strip glass">
+      <div class="summary-item">SKUs: <strong id="sumSkus">0</strong></div>
+      <div class="summary-item">System: <strong id="sumSys">0</strong></div>
+      <div class="summary-item">Counted: <strong id="sumCnt">0</strong></div>
+      <div class="summary-item"><span class="dot" style="background:#10b981"></span> ကိုက်: <strong id="sumMatch">0</strong></div>
+      <div class="summary-item"><span class="dot" style="background:#ef4444"></span> အလို: <strong id="sumShort">0</strong></div>
+      <div class="summary-item"><span class="dot" style="background:#3b82f6"></span> အပို: <strong id="sumOver">0</strong></div>
+    </section>
+
+    <section class="table-card glass">
+      <div class="table-toolbar">
         <div>
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-[14.5px] font-bold text-slate-900 tracking-tight">1. Scan &amp; Filter</h2>
-            <span class="text-[11px] text-slate-500 bg-white/55 px-2.5 py-0.5 rounded-full border border-white/75">Instant O(1) Lookup</span>
-          </div>
-
-          <div class="grid grid-cols-[120px_1fr] gap-y-2.5 items-center">
-            <!-- Type: All / SOH / Holding -->
-            <label class="font-semibold text-slate-700 text-[12.5px]">Stock Type:</label>
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="ios-segmented text-[11.5px]">
-                <button type="button" id="pillTypeAll" onclick="setStockTypeFilter('All')" class="px-3.5 py-1 rounded-full font-semibold bg-white text-[#007aff] shadow-2xs cursor-pointer transition-all">All</button>
-                <button type="button" id="pillTypeSOH" onclick="setStockTypeFilter('SOH')" class="px-3.5 py-1 rounded-full font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition-all">SOH</button>
-                <button type="button" id="pillTypeHolding" onclick="setStockTypeFilter('Holding')" class="px-3.5 py-1 rounded-full font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition-all">Holding</button>
-              </div>
-              <select id="reconFilterSelect" onchange="applyFilters()" class="glass-select text-[12px] font-medium">
-                <option value="All">Status: All</option>
-                <option value="Pending">မကောက်ရသေး (Pending)</option>
-                <option value="Matched">စာရင်းကိုက် (Matched)</option>
-                <option value="Short">အလို (Short)</option>
-                <option value="Over">အပို (Over)</option>
-              </select>
-            </div>
-
-            <!-- Barcode / Serial / Product Code Scan & Search -->
-            <label for="cardBarcodeInput" class="font-semibold text-slate-700 text-[12.5px]">Barcode / Code:</label>
-            <div class="flex items-center gap-2 w-full">
-              <div class="relative flex-1 max-w-[320px]">
-                <input
-                  id="cardBarcodeInput"
-                  type="text"
-                  oninput="debouncedApplyFilters()"
-                  onkeydown="handleCardBarcodeScan(event)"
-                  placeholder="Scan Barcode / Code (+1) or Search..."
-                  class="glass-input w-full pr-7 font-mono"
-                />
-                <button type="button" onclick="clearSearchInput()" title="Clear Search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-[11px] font-bold cursor-pointer">✕</button>
-              </div>
-              <button type="button" onclick="openCameraScannerModal()" title="Scan with Device Camera" class="glass-btn-outline !py-1 !px-3 !h-[33px] text-[11.5px] shrink-0">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
-                </svg>
-                <span>Cam</span>
-              </button>
-            </div>
-          </div>
+          Showing <strong id="shownCount">0</strong>/<strong id="totalFilteredCount">0</strong>
+          <span style="color:var(--text-muted); margin:0 5px;">|</span>
+          <strong id="activeFilterLabel">All (SOH &amp; Holding)</strong>
         </div>
-
-        <div class="mt-3 pt-2 border-t border-white/65 flex items-center justify-between text-[11px] text-slate-600">
-          <span>Type to filter table, or scan / press <strong class="text-slate-900">Enter</strong> to add <strong class="text-teal-700">+1 Count</strong>.</span>
+        <div class="table-actions">
+          <button type="button" class="link-btn" style="color:var(--accent)" onclick="downloadCsv()">CSV</button>
+          <button type="button" class="link-btn" style="color:#d97706" onclick="requestConfirm('RESET_COUNTS')">Reset</button>
+          <button type="button" class="link-btn" style="color:#dc2626" onclick="requestConfirm('CLEAR_ALL')">Clear</button>
         </div>
       </div>
 
-      <!-- CARD 2: Import PivotGrid Excel -->
-      <div class="liquid-glass p-4 flex flex-col justify-between">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-[14.5px] font-bold text-slate-900 tracking-tight">2. Import PivotGrid Excel</h2>
-            <span class="text-[11px] text-teal-800 bg-teal-500/15 px-2.5 py-0.5 rounded-full border border-teal-400/30 font-medium">Auto-splits SOH &amp; Holding</span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onchange="handleExcelFileUpload(event)" class="hidden" />
-            <button type="button" onclick="document.getElementById('excelFileInput').click()" class="glass-btn-teal !py-2.5 !px-5 text-[12.5px]">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-              <span>Upload Excel (.xlsx / .xls / .csv)</span>
-            </button>
-            <button type="button" onclick="syncFromFirebase(false)" class="glass-btn-primary !py-2.5 !px-4 text-[12.5px]">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              <span>Sync</span>
-            </button>
-          </div>
-          <div id="uploadedFileLabel" class="mt-2 text-[11.5px] text-slate-700 font-medium truncate"></div>
-        </div>
-
-        <div class="mt-3 pt-2 border-t border-white/65 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
-          <span>Uploading or counting automatically syncs live across all connected devices.</span>
+      <div id="confirmBar" class="confirm-bar">
+        <span id="confirmMessage">Are you sure?</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-ghost" style="padding:3px 9px;" onclick="cancelConfirm()">Cancel</button>
+          <button type="button" class="btn btn-sync" style="padding:3px 9px; background:#dc2626;" onclick="executeConfirm()">Confirm</button>
         </div>
       </div>
 
-    </div>
-  </section>
-
-  <!-- LIVE SUMMARY PILL BAR -->
-  <section class="w-full px-3.5 py-1.5">
-    <div class="liquid-pill-strip px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[12px]">
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-        <div>Total SKUs: <strong id="summaryTotalSkus" class="text-slate-900">0</strong></div>
-        <div>System Stock (ရှိရမည့်စာရင်း): <strong id="summarySystemStock" class="text-slate-900">0</strong></div>
-        <div>Counted Qty (ကောက်ရရှိမှု): <strong id="summaryCountedQty" class="text-[#007aff]">0</strong></div>
-        <div class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shadow-[0_0_8px_rgba(16,185,129,0.6)]"></span>
-          <span>စာရင်းကိုက် (Matched): <strong id="summaryMatched" class="text-emerald-700">0</strong></span>
-        </div>
-        <div class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block shadow-[0_0_8px_rgba(239,68,68,0.6)]"></span>
-          <span>အလို (Short): <strong id="summaryShort" class="text-red-600">0</strong></span>
-        </div>
-        <div class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block shadow-[0_0_8px_rgba(59,130,246,0.6)]"></span>
-          <span>အပို (Over): <strong id="summaryOver" class="text-blue-600">0</strong></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STOCKTAKE LIQUID GLASS DATA GRID -->
-  <main class="flex-1 w-full px-3.5 pt-1.5 pb-4 overflow-x-auto">
-    <div class="liquid-glass overflow-hidden">
-      <div class="px-4 py-2.5 bg-white/45 border-b border-white/75 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-slate-600">
-        <div class="flex items-center gap-3">
-          <span>Showing <strong id="visibleCountLabel" class="text-slate-900">0</strong> of <strong id="totalCountLabel" class="text-slate-900">0</strong> products</span>
-          <span class="hidden sm:inline text-slate-300">|</span>
-          <span>Filter: <strong id="activeTypeLabel" class="text-[#007aff]">All Types (SOH &amp; Holding)</strong></span>
-        </div>
-        <div class="flex items-center gap-2.5">
-          <button type="button" onclick="exportTableToCSV()" class="text-[#007aff] font-semibold hover:underline cursor-pointer">Download CSV</button>
-          <span class="text-slate-300">|</span>
-          <button type="button" onclick="promptCleanAction('counts')" class="text-amber-700 font-semibold hover:underline cursor-pointer">Reset Counts</button>
-          <span class="text-slate-300">|</span>
-          <button type="button" onclick="promptCleanAction('all')" class="text-red-600 font-semibold hover:underline cursor-pointer">Clear All Data</button>
-        </div>
-      </div>
-
-      <!-- Inline Liquid Glass Confirmation Banner for Data Clean -->
-      <div id="cleanConfirmBanner" class="hidden px-4 py-2.5 bg-red-500/10 border-b border-red-300/60 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-        <span id="cleanConfirmText" class="font-semibold text-red-800">စာရင်းများအားလုံးကို ဖျက်ပစ်ရန် သေချာပါသလား?</span>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="confirmCleanAction()" class="px-3.5 py-1 rounded-full bg-red-600 text-white font-semibold text-[11.5px] hover:bg-red-700 cursor-pointer shadow-2xs">Yes, Clean Now</button>
-          <button type="button" onclick="cancelCleanAction()" class="px-3.5 py-1 rounded-full bg-white/85 text-slate-700 font-semibold text-[11.5px] hover:bg-white border border-slate-200 cursor-pointer">Cancel</button>
-        </div>
-      </div>
-
-      <div id="tableScrollContainer" onscroll="handleTableScroll(event)" class="overflow-x-auto max-h-[calc(100vh-330px)] min-h-[280px]">
-        <table class="stock-table w-full border-collapse">
+      <div id="tableScroll" class="table-scroll" onscroll="onTableScroll()">
+        <!-- iPad & MacBook Fixed Table -->
+        <table class="desktop-table">
+          <colgroup>
+            <col style="width:4%;" />
+            <col style="width:6.5%;" />
+            <col style="width:10.5%;" />
+            <col style="width:8%;" />
+            <col style="width:7%;" />
+            <col style="width:14%;" />
+            <col style="width:19.5%;" />
+            <col style="width:7.5%;" />
+            <col style="width:9.5%;" />
+            <col style="width:5.5%;" />
+            <col style="width:8%;" />
+          </colgroup>
           <thead>
             <tr>
-              <th class="w-9 text-center">#</th>
+              <th style="padding-left:8px;">#</th>
               <th>Type</th>
               <th>Product Code</th>
               <th>Barcode</th>
+              <th>Serial No.</th>
               <th>Category</th>
               <th>Product Name &amp; Options</th>
-              <th class="text-right">System Stock<br><span class="text-[9.5px] font-normal text-slate-500">(ရှိရမည့်အရေအတွက်)</span></th>
-              <th class="w-36 text-center">Physical Count<br><span class="text-[9.5px] font-normal text-[#007aff]">(ကောက်ရရှိမှု)</span></th>
-              <th class="text-right">Variance<br><span class="text-[9.5px] font-normal text-slate-500">(အလို / အပို)</span></th>
-              <th class="text-center">Reconciliation<br><span class="text-[9.5px] font-normal text-slate-500">(စာရင်းကိုက်/မကိုက်)</span></th>
-              <th class="min-w-[180px]">Remark<br><span class="text-[9.5px] font-normal text-slate-500">(မှတ်ချက်)</span></th>
+              <th style="text-align:right;">System Stock<br><span style="font-weight:400;font-size:9px;">(ရှိရမည့်အရေအတွက်)</span></th>
+              <th style="text-align:center;">Physical Count<br><span style="font-weight:400;font-size:9px;color:var(--accent);">(ကောက်ရရှိမှု)</span></th>
+              <th style="text-align:right;">Variance<br><span style="font-weight:400;font-size:9px;">(အလို/အပို)</span></th>
+              <th>Reconciliation<br><span style="font-weight:400;font-size:9px;">(စာရင်းကိုက်/မကိုက်)</span></th>
             </tr>
           </thead>
-          <tbody id="stockTableBody">
-            <!-- Populated dynamically -->
-          </tbody>
-          <tfoot id="stockTableFoot" class="hidden">
-            <tr class="bg-white/90 backdrop-blur-md font-bold text-slate-900 border-t-2 border-white sticky bottom-0 z-10 shadow-[0_-4px_12px_rgba(15,23,42,0.06)]">
-              <td colspan="6" class="text-right py-2.5 px-3 text-[12.5px] text-[#007aff]">
-                TOTAL (စုစုပေါင်း):
-              </td>
-              <td id="footTotalSystem" class="text-right py-2.5 px-2.5 text-[13px] font-bold text-slate-900">0</td>
-              <td id="footTotalCounted" class="text-center py-2.5 px-2.5 text-[13px] font-bold text-[#007aff]">0</td>
-              <td id="footTotalVariance" class="text-right py-2.5 px-2.5 text-[13px] font-bold">0</td>
-              <td colspan="2" class="py-2.5 px-2.5 text-[11px] font-normal text-slate-500">
-                Filtered rows summary
-              </td>
-            </tr>
-          </tfoot>
+          <tbody id="stockTbody"></tbody>
         </table>
-      </div>
-    </div>
-  </main>
 
-  <!-- CAMERA BARCODE / SERIAL SCANNER MODAL (LIQUID GLASS) -->
-  <div id="cameraScannerModal" class="fixed inset-0 bg-slate-900/35 backdrop-blur-md hidden items-center justify-center z-50 p-3">
-    <div class="liquid-glass max-w-md w-full overflow-hidden !bg-white/85">
-      <div class="px-4 py-3 bg-white/55 border-b border-white/80 flex items-center justify-between">
-        <span class="font-bold text-[14px] text-slate-900">Camera Barcode Scanner</span>
-        <button type="button" onclick="closeCameraScannerModal()" class="w-7 h-7 rounded-full bg-slate-200/75 hover:bg-slate-300/85 text-slate-700 font-bold flex items-center justify-center cursor-pointer">✕</button>
-      </div>
-      <div class="p-4 space-y-3">
-        <div class="relative bg-black rounded-2xl overflow-hidden aspect-video flex items-center justify-center shadow-inner">
-          <video id="cameraVideoPreview" class="w-full h-full object-cover" autoplay playsinline muted></video>
-          <div class="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-red-500 shadow-[0_0_10px_#ef4444]"></div>
+        <!-- Phone Responsive Cards -->
+        <div id="mobileCards" class="mobile-cards"></div>
+
+        <div id="emptyState" class="empty-state">
+          <strong>စာရင်းမရှိသေးပါ (0 Products)</strong><br>
+          <strong>Upload Excel (.xlsx / .xls / .csv)</strong> နှိပ်ပြီး PivotGrid Excel ဖိုင်တင်ပါ (သို့) <strong>Sync</strong> နှိပ်ပါ။
         </div>
-        <p id="cameraStatusMessage" class="text-[11.5px] text-slate-600 text-center font-medium">Point your camera at a barcode label...</p>
+        <div id="loadMoreWrap" class="load-more-row" style="display:none;">
+          <button type="button" class="btn btn-ghost" onclick="renderMoreRows()">Load More Rows</button>
+        </div>
       </div>
-      <div class="px-4 py-3 bg-white/45 border-t border-white/70 flex justify-end">
-        <button type="button" onclick="closeCameraScannerModal()" class="glass-btn-outline">Close Scanner</button>
+
+      <div class="footer-total">
+        <div>TOTAL:</div>
+        <div class="num-right" id="totSys">0</div>
+        <div class="num-right" id="totCnt">0</div>
+        <div class="num-right" id="totVar">0</div>
+        <div style="padding-left:6px; display:flex; align-items:center; gap:6px;">
+          <span style="color:var(--text-muted); font-weight:500;">Remark:</span>
+          <input id="globalRemarkInput" type="text" class="remark-input" placeholder="မှတ်ချက်ရေးရန်..." oninput="onGlobalRemarkChange(this.value)" />
+        </div>
       </div>
+    </section>
+
+    <!-- Phone Bottom Navigation Bar -->
+    <nav class="mobile-nav glass" aria-label="Mobile Navigation">
+      <button type="button" class="m-nav-btn active" data-mob-nav="list" onclick="setMobileTab('list')">
+        <span>📋</span>
+        <span>စာရင်း (List)</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mob-nav="scan" onclick="setMobileTab('scan')">
+        <span>🔍</span>
+        <span>Scan / Filter</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-mob-nav="sync" onclick="setMobileTab('sync')">
+        <span>☁️</span>
+        <span>Excel / Sync</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="camModal" class="modal-backdrop">
+    <div class="modal-card glass">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:13px;">Camera Barcode Scanner</strong>
+        <button type="button" class="btn btn-ghost" style="padding:3px 9px;" onclick="closeCamModal()">Close</button>
+      </div>
+      <video id="camVideo" playsinline autoplay muted></video>
+      <div id="camHint" class="hint-text">Point camera at barcode/QR or type code below and press Enter.</div>
+      <input id="camManualInput" type="text" class="search-input" placeholder="Enter scanned code..." onkeydown="if(event.key==='Enter'){handleScanSubmit(this.value);this.value='';}" />
     </div>
   </div>
 
-  <!-- iOS Liquid Glass Floating Toast Notification -->
-  <div id="cin7Toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900/85 backdrop-blur-2xl border border-white/25 text-white px-4 py-2.5 rounded-full shadow-[0_12px_32px_rgba(15,23,42,0.28)] text-[12.5px] font-medium transition-all">
-    <span id="cin7ToastIcon" class="w-5 h-5 rounded-full bg-[#34c759] text-white flex items-center justify-center text-[11px] font-bold">✓</span>
-    <span id="cin7ToastMsg">Action completed</span>
-  </div>
+  <div id="toast" class="toast"></div>
 
   <script>
-    // Pre-configured Singapore Firebase Realtime Database Endpoint
     const FIREBASE_DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const FIREBASE_NODE = "hha_stock_count/current_session.json";
-    const STORAGE_KEY = "hha_stock_count_v6";
-    const RENDER_BATCH_SIZE = 120;
+    const LOCAL_STATE_KEY = "hha_stock_count_state_v2";
+    const THEME_STORAGE_KEY = "hha_stock_theme_mode";
+    const BATCH_SIZE = 120;
 
-    // Unique ID per browser tab so we ignore our own SSE echo
-    const CLIENT_SESSION_ID = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now();
+    const state = {
+      items: [],
+      fileName: "",
+      globalRemark: "",
+      stockType: "ALL",
+      statusFilter: "ALL",
+      searchQuery: "",
+      renderedCount: BATCH_SIZE,
+      pendingConfirm: null
+    };
 
-    let products = [];
-    let filteredProducts = [];
-    let renderedCount = 0;
-    let selectedStockType = "All";
-    let cameraStream = null;
-    let productById = new Map();
-    let scanLookupMap = new Map();
-    let filterDebounceTimer = null;
-    let cloudPushTimer = null;
-    let pendingCleanMode = null;
-    let lastKnownUpdatedAt = "";
-    let firebaseEventSource = null;
+    let filteredItems = [];
+    let codeLookup = new Map();
+    let searchTimer = null;
+    let pushTimer = null;
+    let isPushing = false;
+    let pendingPushAgain = false;
+    let camStream = null;
+    let camRafId = null;
 
-    function setCloudStatus(state, customLabel) {
-      const dot = document.getElementById("cloudStatusDot");
-      const text = document.getElementById("cloudStatusText");
-      if (!dot || !text) return;
+    const systemMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-      if (state === "syncing") {
-        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping inline-block";
-        text.textContent = customLabel || "Syncing...";
-      } else if (state === "error") {
-        dot.className = "w-2 h-2 rounded-full bg-red-500 inline-block";
-        text.textContent = customLabel || "Offline (Local Saved)";
+    function applyThemeMode(mode = getSavedThemeMode()) {
+      const root = document.documentElement;
+      const effectiveDark = mode === "dark" || (mode === "auto" && systemMediaQuery.matches);
+      if (mode === "auto") {
+        root.removeAttribute("data-theme");
       } else {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-500 inline-block";
-        text.textContent = customLabel || "Live Cloud Synced";
+        root.setAttribute("data-theme", mode);
+      }
+      root.classList.toggle("dark", effectiveDark);
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.themeMode === mode);
+      });
+    }
+
+    function getSavedThemeMode() {
+      return localStorage.getItem(THEME_STORAGE_KEY) || "auto";
+    }
+
+    function setThemeMode(mode) {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+      applyThemeMode(mode);
+    }
+
+    systemMediaQuery.addEventListener("change", () => {
+      if (getSavedThemeMode() === "auto") applyThemeMode("auto");
+    });
+
+    function setMobileTab(tab) {
+      document.body.setAttribute("data-mobile-tab", tab);
+      document.querySelectorAll(".m-nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mobNav === tab);
+      });
+      if (tab === "scan") {
+        setTimeout(() => document.getElementById("barcodeInput")?.focus(), 100);
       }
     }
 
-    // Push full product state to Singapore Firebase Realtime Database
-    async function pushToFirebaseNow() {
-      setCloudStatus("syncing", "Syncing...");
-      const updatedAt = new Date().toISOString();
-      lastKnownUpdatedAt = updatedAt;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 2500);
+    }
 
-      // Save locally immediately for offline resilience
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ updatedAt, items: products }));
-      } catch (e) {
-        console.warn("LocalStorage warning:", e);
+    function setSyncStatus(online, label) {
+      const pill = document.getElementById("syncStatusPill");
+      const text = document.getElementById("syncStatusText");
+      pill.classList.toggle("online", Boolean(online));
+      text.textContent = label || (online ? "Online" : "Offline");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getItemStatus(item) {
+      const cnt = Number(item.count || 0);
+      const sys = Number(item.systemStock || 0);
+      if (cnt === 0 && !item._touched) return "UNCOUNTED";
+      const diff = cnt - sys;
+      if (diff === 0) return "MATCHED";
+      if (diff < 0) return "SHORT";
+      return "OVER";
+    }
+
+    function getRowPresentation(item) {
+      const sys = Number(item.systemStock || 0);
+      const cnt = Number(item.count || 0);
+      const diff = cnt - sys;
+      const status = getItemStatus(item);
+
+      if (status === "MATCHED") {
+        return {
+          rowClass: "row-match",
+          varText: "0",
+          reconHtml: `<span class="recon-pill recon-match">စာရင်းကိုက်</span>`
+        };
       }
+      if (status === "SHORT") {
+        return {
+          rowClass: "row-short",
+          varText: String(diff),
+          reconHtml: `<span class="recon-pill recon-short">အလို (${Math.abs(diff)})</span>`
+        };
+      }
+      if (status === "OVER") {
+        return {
+          rowClass: "row-over",
+          varText: `+${diff}`,
+          reconHtml: `<span class="recon-pill recon-over">အပို (+${diff})</span>`
+        };
+      }
+      return {
+        rowClass: "",
+        varText: "—",
+        reconHtml: `<span class="recon-pill recon-none">မကောက်ရသေး</span>`
+      };
+    }
+
+    function rebuildLookup() {
+      codeLookup.clear();
+      for (const item of state.items) {
+        const keys = [item.barcode, item.code, item.serial]
+          .map((v) => String(v || "").trim().toLowerCase())
+          .filter((v) => v && v !== "fifo" && v !== "-");
+        for (const k of keys) {
+          if (!codeLookup.has(k)) codeLookup.set(k, item);
+        }
+      }
+    }
+
+    function persistLocalState() {
+      try {
+        localStorage.setItem(
+          LOCAL_STATE_KEY,
+          JSON.stringify({
+            items: state.items,
+            fileName: state.fileName,
+            globalRemark: state.globalRemark,
+            savedAt: Date.now()
+          })
+        );
+      } catch (_) {}
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STATE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.items)) {
+          state.items = parsed.items;
+          state.fileName = parsed.fileName || "";
+          state.globalRemark = parsed.globalRemark || "";
+          document.getElementById("globalRemarkInput").value = state.globalRemark;
+          document.getElementById("fileMetaText").textContent = state.fileName
+            ? `Loaded: ${state.fileName} (${state.items.length})`
+            : `${state.items.length} rows`;
+          rebuildLookup();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function scheduleFirebasePush() {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => pushToFirebaseNow(false), 600);
+    }
+
+    async function pushToFirebaseNow(showErrorToast = false) {
+      if (isPushing) {
+        pendingPushAgain = true;
+        return;
+      }
+      isPushing = true;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
 
       try {
-        const cleanItems = products.map(p => ({
-          id: p.id,
-          category: p.category || "",
-          name: p.name || "",
-          code: p.code || "",
-          barcode: p.barcode || "",
-          serial: p.serial || "",
-          option1: p.option1 || "",
-          option2: p.option2 || "",
-          size: p.size || "",
-          stockType: p.stockType || "SOH",
-          soh: Number(p.soh || 0),
-          countedQty: p.countedQty !== null && p.countedQty !== "" ? Number(p.countedQty) : null,
-          remark: p.remark || ""
-        }));
-
         const res = await fetch(`${FIREBASE_DB_URL}/${FIREBASE_NODE}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
-            updatedAt,
-            updatedBy: CLIENT_SESSION_ID,
-            items: cleanItems
+            updatedAt: new Date().toISOString(),
+            fileName: state.fileName,
+            globalRemark: state.globalRemark,
+            items: state.items
           })
         });
-
+        clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        setCloudStatus("synced", `Live Cloud Synced (${timeStr})`);
-      } catch (err) {
-        console.warn("Firebase push error:", err);
-        setCloudStatus("error", "Offline (Saved Locally)");
+        setSyncStatus(true, "Online");
+      } catch (_) {
+        clearTimeout(timeoutId);
+        setSyncStatus(false, "Offline");
+        if (showErrorToast) {
+          showToast("Cloud နှင့် ချိတ်ဆက်ရာတွင် အဆင်မပြေပါ။ အင်တာနက် စစ်ဆေးပါ။");
+        }
+      } finally {
+        isPushing = false;
+        if (pendingPushAgain) {
+          pendingPushAgain = false;
+          pushToFirebaseNow(false);
+        }
       }
     }
 
-    function scheduleCloudPush() {
-      // Save local cache immediately
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ updatedAt: lastKnownUpdatedAt, items: products }));
-      } catch (e) {}
+    async function pullFromFirebaseNow(showErrorToast = true) {
+      const syncBtn = document.getElementById("syncBtn");
+      syncBtn.disabled = true;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
 
-      clearTimeout(cloudPushTimer);
-      cloudPushTimer = setTimeout(() => {
-        pushToFirebaseNow();
-      }, 320);
-    }
-
-    // Pull latest data from Singapore Firebase Realtime Database
-    async function syncFromFirebase(silent = false) {
-      setCloudStatus("syncing", "Syncing...");
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/${FIREBASE_NODE}?t=${Date.now()}`, { cache: "no-store" });
+        const res = await fetch(`${FIREBASE_DB_URL}/${FIREBASE_NODE}`, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const payload = await res.json();
+        setSyncStatus(true, "Online");
 
         if (payload && Array.isArray(payload.items)) {
-          lastKnownUpdatedAt = payload.updatedAt || "";
-          products = payload.items;
-          rebuildIndexes();
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ updatedAt: lastKnownUpdatedAt, items: products }));
-          } catch (e) {}
-          applyFilters();
-          const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          setCloudStatus("synced", `Live Cloud Synced (${timeStr})`);
-          if (!silent) {
-            showCin7Toast(`Cloud မှ စာရင်း (${products.length} rows) Sync လုပ်ပြီးပါပြီ။`);
-          }
-        } else if (payload === null) {
-          // Database is empty (e.g., cleared from another device)
-          products = [];
-          rebuildIndexes();
-          localStorage.removeItem(STORAGE_KEY);
-          applyFilters();
-          setCloudStatus("synced", "Live Cloud Synced");
-          if (!silent) {
-            showCin7Toast("Cloud Database ထဲတွင် စာရင်းမရှိသေးပါ (0 rows)။");
-          }
+          state.items = payload.items;
+          state.fileName = payload.fileName || state.fileName;
+          state.globalRemark = payload.globalRemark || "";
+          document.getElementById("globalRemarkInput").value = state.globalRemark;
+          document.getElementById("fileMetaText").textContent = state.fileName
+            ? `Synced: ${state.fileName} (${state.items.length})`
+            : `Synced (${state.items.length})`;
+          rebuildLookup();
+          persistLocalState();
+          refreshView(true);
+          if (showErrorToast) showToast("Firebase မှ Data Sync ပြီးပါပြီ။");
+        } else if (showErrorToast) {
+          showToast("Firebase တွင် Data မရှိသေးပါ (null)။");
         }
-      } catch (err) {
-        console.warn("Firebase pull error:", err);
-        setCloudStatus("error", "Offline (Local Mode)");
-        if (!silent) {
-          showCin7Toast("Cloud နှင့် ချိတ်ဆက်ရာတွင် အဆင်မပြေပါ။ အင်တာနက် စစ်ဆေးပါ။", true);
+      } catch (_) {
+        clearTimeout(timeoutId);
+        setSyncStatus(false, "Offline");
+        if (showErrorToast) {
+          showToast("Cloud နှင့် ချိတ်ဆက်ရာတွင် အဆင်မပြေပါ။ အင်တာနက် စစ်ဆေးပါ။");
         }
+      } finally {
+        syncBtn.disabled = false;
       }
     }
 
-    // Real-Time Server-Sent Events (SSE) stream so all devices auto-update instantaneously
-    function startFirebaseLiveStream() {
-      if (firebaseEventSource) {
-        try { firebaseEventSource.close(); } catch (e) {}
-      }
-      try {
-        firebaseEventSource = new EventSource(`${FIREBASE_DB_URL}/${FIREBASE_NODE}`);
-        const handleStreamEvent = (event) => {
-          if (!event || !event.data || event.data === "null") return;
-          try {
-            const parsed = JSON.parse(event.data);
-            const data = parsed && parsed.data !== undefined ? parsed.data : parsed;
-            if (!data) return;
-
-            // Ignore our own write echo
-            if (data.updatedBy && data.updatedBy === CLIENT_SESSION_ID) return;
-
-            if (Array.isArray(data.items)) {
-              if (data.updatedAt && data.updatedAt === lastKnownUpdatedAt) return;
-              lastKnownUpdatedAt = data.updatedAt || new Date().toISOString();
-              products = data.items;
-              rebuildIndexes();
-              try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ updatedAt: lastKnownUpdatedAt, items: products }));
-              } catch (e) {}
-              applyFilters();
-              const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-              setCloudStatus("synced", `Live Updated (${timeStr})`);
-            }
-          } catch (e) {}
-        };
-
-        firebaseEventSource.addEventListener("put", handleStreamEvent);
-        firebaseEventSource.addEventListener("patch", () => syncFromFirebase(true));
-        firebaseEventSource.onerror = () => {
-          // Browser automatically reconnects EventSource
-        };
-      } catch (e) {
-        console.warn("SSE stream fallback:", e);
-      }
+    function syncCloudNow() {
+      pullFromFirebaseNow(true);
     }
 
-    function promptCleanAction(mode) {
-      if (products.length === 0) {
-        showCin7Toast("ဖျက်ရန် စာရင်းမရှိသေးပါ။", true);
-        return;
-      }
-      pendingCleanMode = mode;
-      const banner = document.getElementById("cleanConfirmBanner");
-      const text = document.getElementById("cleanConfirmText");
-      if (text) {
-        text.textContent = mode === "counts"
-          ? "ကောက်ထားသော Physical Count နှင့် Remark များကိုသာ 0 ပြန်ထားမည်လား? (Product စာရင်း မပျက်ပါ)"
-          : "ဇယားထဲရှိ Product စာရင်းများအားလုံးကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား? (Device အားလုံးတွင်လည်း ပျက်သွားပါမည်)";
-      }
-      if (banner) {
-        banner.classList.remove("hidden");
-        banner.classList.add("flex");
-      }
-    }
-
-    function cancelCleanAction() {
-      pendingCleanMode = null;
-      const banner = document.getElementById("cleanConfirmBanner");
-      if (banner) {
-        banner.classList.add("hidden");
-        banner.classList.remove("flex");
-      }
-    }
-
-    async function confirmCleanAction() {
-      if (pendingCleanMode === "counts") {
-        for (let i = 0; i < products.length; i++) {
-          products[i].countedQty = null;
-          products[i].remark = "";
-        }
-        applyFilters();
-        await pushToFirebaseNow();
-        showCin7Toast("Count နှင့် Remark များအားလုံးကို Reset လုပ်ပြီးပါပြီ။");
-      } else if (pendingCleanMode === "all") {
-        products = [];
-        filteredProducts = [];
-        rebuildIndexes();
-        localStorage.removeItem(STORAGE_KEY);
-        const fileLabel = document.getElementById("uploadedFileLabel");
-        if (fileLabel) fileLabel.textContent = "";
-        applyFilters();
-        await pushToFirebaseNow();
-        showCin7Toast("စာရင်းများအားလုံးကို Clean လုပ်ပြီးပါပြီ။");
-      }
-      cancelCleanAction();
-    }
-
-    function rebuildIndexes() {
-      productById.clear();
-      scanLookupMap.clear();
-      for (let i = 0; i < products.length; i++) {
-        const p = products[i];
-        p._codeLower = String(p.code || "").toLowerCase();
-        p._barcodeLower = String(p.barcode || "").toLowerCase();
-        p._serialLower = String(p.serial || "").toLowerCase();
-        p._nameLower = String(p.name || "").toLowerCase();
-        productById.set(p.id, p);
-
-        const keys = [p._barcodeLower, p._serialLower, p._codeLower];
-        for (let k = 0; k < keys.length; k++) {
-          const key = keys[k];
-          if (!key || key === "fifo") continue;
-          if (!scanLookupMap.has(key)) scanLookupMap.set(key, []);
-          scanLookupMap.get(key).push(p);
-        }
-      }
-    }
-
-    function debouncedApplyFilters() {
-      clearTimeout(filterDebounceTimer);
-      filterDebounceTimer = setTimeout(() => {
-        applyFilters();
-      }, 130);
-    }
-
-    function showCin7Toast(msg, isError = false) {
-      const toast = document.getElementById("cin7Toast");
-      const icon = document.getElementById("cin7ToastIcon");
-      const text = document.getElementById("cin7ToastMsg");
-      if (!toast || !text) return;
-      text.textContent = msg;
-      if (icon) {
-        icon.textContent = isError ? "!" : "✓";
-        icon.className = isError
-          ? "w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center text-[11px] font-bold"
-          : "w-5 h-5 rounded-full bg-[#34c759] text-white flex items-center justify-center text-[11px] font-bold";
-      }
-      toast.classList.remove("hidden");
-      toast.classList.add("flex");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        toast.classList.add("hidden");
-        toast.classList.remove("flex");
-      }, 3200);
-    }
-
-    function playScanBeep(success = true) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = success ? 880 : 280;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => {
-          osc.stop();
-          ctx.close();
-        }, success ? 90 : 180);
-      } catch (e) {}
-    }
-
-    function setStockTypeFilter(typeVal) {
-      selectedStockType = typeVal;
-      ["All", "SOH", "Holding"].forEach(t => {
-        const btn = document.getElementById("pillType" + t);
-        if (!btn) return;
-        if (t === typeVal) {
-          btn.className = "px-3.5 py-1 rounded-full font-semibold bg-white text-[#007aff] shadow-2xs cursor-pointer transition-all";
-        } else {
-          btn.className = "px-3.5 py-1 rounded-full font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition-all";
-        }
+    function setStockType(type) {
+      state.stockType = type;
+      document.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.type === type);
       });
-
-      const activeLabel = document.getElementById("activeTypeLabel");
-      if (activeLabel) {
-        activeLabel.textContent = typeVal === "All" ? "All Types (SOH & Holding)" : `${typeVal} Only`;
-      }
-      applyFilters();
+      const labelMap = {
+        ALL: "All (SOH & Holding)",
+        SOH: "SOH Only",
+        HOLDING: "Holding Only"
+      };
+      document.getElementById("activeFilterLabel").textContent = labelMap[type] || type;
+      refreshView(true);
     }
 
-    function clearSearchInput() {
-      const el = document.getElementById("cardBarcodeInput");
-      if (el) el.value = "";
-      applyFilters();
+    function onFilterChange() {
+      state.statusFilter = document.getElementById("statusFilter").value;
+      refreshView(true);
     }
 
-    // Initialize empty on first load, restore local cache if offline, and connect live to Firebase
-    function initStockData() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (parsed && Array.isArray(parsed.items)) {
-            products = parsed.items;
-            lastKnownUpdatedAt = parsed.updatedAt || "";
-          }
-        } catch (e) {
-          products = [];
-        }
-      } else {
-        products = [];
-      }
-
-      rebuildIndexes();
-      applyFilters();
-      syncFromFirebase(true);
-      startFirebaseLiveStream();
+    function onSearchInput() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.searchQuery = document.getElementById("barcodeInput").value.trim().toLowerCase();
+        refreshView(true);
+      }, 120);
     }
 
-    function applyFilters() {
-      const searchQuery = (document.getElementById("cardBarcodeInput")?.value || "").trim().toLowerCase();
-      const reconFilter = document.getElementById("reconFilterSelect")?.value || "All";
-
-      filteredProducts = [];
-      for (let i = 0; i < products.length; i++) {
-        const p = products[i];
-        if (selectedStockType !== "All" && p.stockType !== selectedStockType) continue;
-
-        if (reconFilter !== "All") {
-          const sys = Number(p.soh || 0);
-          const hasCount = p.countedQty !== null && p.countedQty !== "" && !isNaN(Number(p.countedQty));
-          if (reconFilter === "Pending" && hasCount) continue;
-          if (reconFilter === "Matched" && (!hasCount || Number(p.countedQty) !== sys)) continue;
-          if (reconFilter === "Short" && (!hasCount || Number(p.countedQty) >= sys)) continue;
-          if (reconFilter === "Over" && (!hasCount || Number(p.countedQty) <= sys)) continue;
-        }
-
-        if (searchQuery) {
-          const matchCode = p._codeLower && p._codeLower.includes(searchQuery);
-          const matchBar = p._barcodeLower && p._barcodeLower.includes(searchQuery);
-          const matchSer = p._serialLower && p._serialLower.includes(searchQuery);
-          const matchName = p._nameLower && p._nameLower.includes(searchQuery);
-          if (!matchCode && !matchBar && !matchSer && !matchName) continue;
-        }
-
-        filteredProducts.push(p);
-      }
-
-      renderTable(true);
-      updateSummaryMetrics();
+    function clearSearch() {
+      document.getElementById("barcodeInput").value = "";
+      state.searchQuery = "";
+      refreshView(true);
     }
 
-    function buildRowHtml(p, idx) {
-      const sys = Number(p.soh || 0);
-      const hasCount = p.countedQty !== null && p.countedQty !== "" && !isNaN(Number(p.countedQty));
-      const cnt = hasCount ? Number(p.countedQty) : null;
-      const variance = hasCount ? cnt - sys : null;
-
-      let rowClass = "";
-      let varDisplay = `<span class="text-slate-400">—</span>`;
-      let statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] bg-white/75 text-slate-600 border border-slate-200/85">မကောက်ရသေး</span>`;
-
-      if (hasCount) {
-        if (variance === 0) {
-          rowClass = "row-matched";
-          varDisplay = `<span class="font-bold text-emerald-700">0</span>`;
-          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-500/15 text-emerald-800 border border-emerald-400/30">စာရင်းကိုက်</span>`;
-        } else if (variance < 0) {
-          rowClass = "row-short";
-          varDisplay = `<span class="font-bold text-red-600">${variance} (အလို)</span>`;
-          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-red-500/15 text-red-700 border border-red-400/30">အလို (${Math.abs(variance)})</span>`;
+    function onSearchKeyDown(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const raw = document.getElementById("barcodeInput").value.trim();
+        if (!raw) return;
+        const matched = codeLookup.get(raw.toLowerCase());
+        if (matched) {
+          adjustCount(matched.id, Number(matched.count || 0) + 1);
+          showToast(`+1 Count: ${matched.code || matched.name}`);
+          setMobileTab("list");
         } else {
-          rowClass = "row-over";
-          varDisplay = `<span class="font-bold text-[#007aff]">+${variance} (အပို)</span>`;
-          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-500/15 text-[#007aff] border border-blue-400/30">အပို (+${variance})</span>`;
+          state.searchQuery = raw.toLowerCase();
+          refreshView(true);
+          setMobileTab("list");
         }
       }
+    }
 
-      const typeBadge = p.stockType === "Holding"
-        ? `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/15 text-amber-800 border border-amber-400/35">Holding</span>`
-        : `<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/15 text-emerald-800 border border-emerald-400/35">SOH</span>`;
+    function computeFilteredItems() {
+      const q = state.searchQuery;
+      const t = state.stockType;
+      const st = state.statusFilter;
+      const out = [];
 
-      const optionsText = [p.option1, p.option2, p.size].filter(Boolean).join(" / ");
+      for (const item of state.items) {
+        if (t !== "ALL" && String(item.type || "").toUpperCase() !== t) continue;
+        if (st !== "ALL" && getItemStatus(item) !== st) continue;
+        if (q) {
+          const hay = `${item.code || ""} ${item.barcode || ""} ${item.serial || ""} ${item.category || ""} ${item.name || ""} ${item.option || ""}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+        }
+        out.push(item);
+      }
+      return out;
+    }
+
+    function updateSummaryAndTotals() {
+      let totalSys = 0;
+      let totalCnt = 0;
+      let matched = 0;
+      let shortCount = 0;
+      let overCount = 0;
+
+      for (const item of state.items) {
+        const sys = Number(item.systemStock || 0);
+        const cnt = Number(item.count || 0);
+        totalSys += sys;
+        totalCnt += cnt;
+        const s = getItemStatus(item);
+        if (s === "MATCHED") matched++;
+        else if (s === "SHORT") shortCount++;
+        else if (s === "OVER") overCount++;
+      }
+
+      let filtSys = 0;
+      let filtCnt = 0;
+      for (const item of filteredItems) {
+        filtSys += Number(item.systemStock || 0);
+        filtCnt += Number(item.count || 0);
+      }
+      const filtVar = filtCnt - filtSys;
+
+      document.getElementById("sumSkus").textContent = state.items.length;
+      document.getElementById("sumSys").textContent = totalSys;
+      document.getElementById("sumCnt").textContent = totalCnt;
+      document.getElementById("sumMatch").textContent = matched;
+      document.getElementById("sumShort").textContent = shortCount;
+      document.getElementById("sumOver").textContent = overCount;
+
+      document.getElementById("totalFilteredCount").textContent = filteredItems.length;
+      document.getElementById("totSys").textContent = filtSys;
+      document.getElementById("totCnt").textContent = filtCnt;
+      const varEl = document.getElementById("totVar");
+      varEl.textContent = filtVar > 0 ? `+${filtVar}` : String(filtVar);
+    }
+
+    function buildRowHtml(item, index) {
+      const sys = Number(item.systemStock || 0);
+      const cnt = Number(item.count || 0);
+      const { rowClass, varText, reconHtml } = getRowPresentation(item);
+      const typeUpper = String(item.type || "SOH").toUpperCase();
+      const typeClass = typeUpper === "HOLDING" ? "type-holding" : "type-soh";
 
       return `
-        <tr id="stock-row-${p.id}" data-idx="${idx}" class="${rowClass}">
-          <td class="text-center text-slate-400 text-[11px]">${idx + 1}</td>
-          <td>${typeBadge}</td>
-          <td class="font-mono font-semibold text-slate-900">${escapeHtml(p.code || "—")}</td>
-          <td class="font-mono text-slate-700">${escapeHtml(p.barcode || "—")}</td>
-          <td class="text-slate-600 text-[11.5px]">${escapeHtml(p.category || "—")}</td>
-          <td>
-            <div class="font-medium text-slate-900">${escapeHtml(p.name || "—")}</div>
-            ${optionsText ? `<div class="text-[10.5px] text-slate-500">${escapeHtml(optionsText)}</div>` : ""}
+        <tr id="row-${item.id}" class="${rowClass}">
+          <td style="padding-left:8px;">${index + 1}</td>
+          <td><span class="type-badge ${typeClass}">${escapeHtml(typeUpper)}</span></td>
+          <td style="font-weight:700;">${escapeHtml(item.code)}</td>
+          <td>${escapeHtml(item.barcode || "FIFO")}</td>
+          <td>${escapeHtml(item.serial || "FIFO")}</td>
+          <td class="td-wrap">${escapeHtml(item.category)}</td>
+          <td class="td-wrap">
+            <div style="font-weight:600;">${escapeHtml(item.name)}</div>
+            ${item.option ? `<div class="sub-line">${escapeHtml(item.option)}</div>` : ""}
           </td>
-          <td class="text-right font-bold text-slate-900">${sys}</td>
-          <td class="text-center">
-            <div class="inline-flex items-center gap-1">
-              <button type="button" onclick="adjustItemCount(${p.id}, -1)" class="w-6 h-6 rounded-full bg-white/85 hover:bg-white border border-slate-200/90 text-slate-700 font-bold text-xs cursor-pointer shadow-2xs">-</button>
-              <input
-                type="number"
-                min="0"
-                value="${hasCount ? cnt : ""}"
-                placeholder="0"
-                onchange="setItemCount(${p.id}, this.value)"
-                class="w-14 h-6 text-center rounded-lg border border-blue-300/80 bg-white/95 font-bold text-[#007aff] text-[12px] outline-none focus:border-[#007aff]"
-              />
-              <button type="button" onclick="adjustItemCount(${p.id}, 1)" class="w-6 h-6 rounded-full bg-white/85 hover:bg-white border border-slate-200/90 text-slate-700 font-bold text-xs cursor-pointer shadow-2xs">+</button>
+          <td class="num-right">${sys}</td>
+          <td>
+            <div class="count-box">
+              <button type="button" class="step-btn" onclick="stepCount('${item.id}', -1)">-</button>
+              <input type="number" class="count-input" value="${cnt}" min="0" onchange="setCountInput('${item.id}', this.value)" />
+              <button type="button" class="step-btn" onclick="stepCount('${item.id}', 1)">+</button>
             </div>
           </td>
-          <td class="text-right">${varDisplay}</td>
-          <td class="text-center">${statusBadge}</td>
-          <td>
-            <input
-              type="text"
-              value="${escapeHtml(p.remark || "")}"
-              placeholder="မှတ်ချက်ရေးရန်..."
-              onchange="setItemRemark(${p.id}, this.value)"
-              class="w-full h-6 px-2.5 text-[11.5px] rounded-lg border border-slate-200/80 bg-white/80 focus:bg-white focus:border-[#007aff] outline-none"
-            />
-          </td>
+          <td class="num-right" id="var-${item.id}">${varText}</td>
+          <td id="recon-${item.id}">${reconHtml}</td>
         </tr>
       `;
     }
 
-    function updateSingleRowDOM(p) {
-      const existingRow = document.getElementById("stock-row-" + p.id);
-      if (!existingRow) return false;
-      const idx = Number(existingRow.getAttribute("data-idx") || 0);
-      const temp = document.createElement("tbody");
-      temp.innerHTML = buildRowHtml(p, idx);
-      const newRow = temp.firstElementChild;
-      if (newRow) {
-        existingRow.replaceWith(newRow);
-        return true;
-      }
-      return false;
+    function buildMobileCardHtml(item, index) {
+      const sys = Number(item.systemStock || 0);
+      const cnt = Number(item.count || 0);
+      const { rowClass, varText, reconHtml } = getRowPresentation(item);
+      const typeUpper = String(item.type || "SOH").toUpperCase();
+      const typeClass = typeUpper === "HOLDING" ? "type-holding" : "type-soh";
+
+      return `
+        <div id="mcard-${item.id}" class="m-card ${rowClass}">
+          <div class="m-card-top">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:11px; color:var(--text-muted); font-weight:700;">#${index + 1}</span>
+              <span class="type-badge ${typeClass}">${escapeHtml(typeUpper)}</span>
+              <strong style="font-size:12px;">${escapeHtml(item.code)}</strong>
+            </div>
+            <div id="mrecon-${item.id}">${reconHtml}</div>
+          </div>
+          <div class="m-card-title">${escapeHtml(item.name)}</div>
+          <div class="m-card-meta">
+            ${escapeHtml(item.category)}${item.option ? ` • ${escapeHtml(item.option)}` : ""} • Barcode: ${escapeHtml(item.barcode || "FIFO")}
+          </div>
+          <div class="m-card-bottom">
+            <div style="font-size:11.5px;">
+              System: <strong>${sys}</strong> &nbsp;|&nbsp; Var: <strong id="mvar-${item.id}">${varText}</strong>
+            </div>
+            <div style="display:flex; align-items:center; gap:5px;">
+              <button type="button" class="m-step-btn" onclick="stepCount('${item.id}', -1)">-</button>
+              <input type="number" class="m-count-input" value="${cnt}" min="0" onchange="setCountInput('${item.id}', this.value)" />
+              <button type="button" class="m-step-btn" onclick="stepCount('${item.id}', 1)">+</button>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
-    function renderTable(reset = true) {
-      const tbody = document.getElementById("stockTableBody");
-      const tfoot = document.getElementById("stockTableFoot");
-      if (!tbody) return;
-
-      const visibleLabel = document.getElementById("visibleCountLabel");
-      const totalLabel = document.getElementById("totalCountLabel");
-      if (visibleLabel) visibleLabel.textContent = filteredProducts.length;
-      if (totalLabel) totalLabel.textContent = products.length;
-
-      if (filteredProducts.length === 0) {
-        renderedCount = 0;
-        if (tfoot) tfoot.classList.add("hidden");
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="11" class="text-center py-12 text-slate-500">
-              <div class="font-semibold text-slate-800 text-[13.5px] mb-1">စာရင်းမရှိသေးပါ (0 Products)</div>
-              <div class="text-[12px]">အပေါ်ရှိ <strong class="text-teal-700">Upload Excel (.xlsx / .xls / .csv)</strong> ခလုတ်ကို နှိပ်ပြီး Excel ဖိုင်တင်ပါ (သို့) <strong class="text-[#007aff]">Sync</strong> နှိပ်ပါ။</div>
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      if (tfoot) tfoot.classList.remove("hidden");
-
-      if (reset) {
-        const container = document.getElementById("tableScrollContainer");
-        if (container) container.scrollTop = 0;
-        renderedCount = 0;
-        tbody.innerHTML = "";
-      }
-
-      appendNextBatch();
-    }
-
-    function appendNextBatch() {
-      const tbody = document.getElementById("stockTableBody");
-      if (!tbody || renderedCount >= filteredProducts.length) return;
-
-      const oldMoreRow = document.getElementById("loadMoreSentinelRow");
-      if (oldMoreRow) oldMoreRow.remove();
-
-      const endIdx = Math.min(renderedCount + RENDER_BATCH_SIZE, filteredProducts.length);
-      const chunks = [];
-      for (let i = renderedCount; i < endIdx; i++) {
-        chunks.push(buildRowHtml(filteredProducts[i], i));
-      }
-      renderedCount = endIdx;
-
-      if (renderedCount < filteredProducts.length) {
-        const remaining = filteredProducts.length - renderedCount;
-        chunks.push(`
-          <tr id="loadMoreSentinelRow" class="bg-white/50">
-            <td colspan="11" class="text-center py-3">
-              <button type="button" onclick="appendNextBatch()" class="glass-btn-outline !text-[11.5px]">
-                Show Next ${Math.min(RENDER_BATCH_SIZE, remaining)} Rows (${remaining} remaining)...
-              </button>
-            </td>
-          </tr>
-        `);
-      }
-
-      tbody.insertAdjacentHTML("beforeend", chunks.join(""));
-    }
-
-    function handleTableScroll(e) {
-      const el = e.target;
-      if (renderedCount < filteredProducts.length && el.scrollTop + el.clientHeight >= el.scrollHeight - 240) {
-        appendNextBatch();
-      }
-    }
-
-    function updateSummaryMetrics() {
-      let totalSys = 0;
-      let totalCnt = 0;
-      let matched = 0;
-      let shortCnt = 0;
-      let overCnt = 0;
-
-      for (let i = 0; i < filteredProducts.length; i++) {
-        const p = filteredProducts[i];
-        const sys = Number(p.soh || 0);
-        totalSys += sys;
-        if (p.countedQty !== null && p.countedQty !== "" && !isNaN(Number(p.countedQty))) {
-          const cnt = Number(p.countedQty);
-          totalCnt += cnt;
-          if (cnt === sys) matched++;
-          else if (cnt < sys) shortCnt++;
-          else overCnt++;
-        }
-      }
-
-      const elSkus = document.getElementById("summaryTotalSkus");
-      const elSys = document.getElementById("summarySystemStock");
-      const elCnt = document.getElementById("summaryCountedQty");
-      const elMatch = document.getElementById("summaryMatched");
-      const elShort = document.getElementById("summaryShort");
-      const elOver = document.getElementById("summaryOver");
-
-      if (elSkus) elSkus.textContent = filteredProducts.length;
-      if (elSys) elSys.textContent = totalSys;
-      if (elCnt) elCnt.textContent = totalCnt;
-      if (elMatch) elMatch.textContent = matched;
-      if (elShort) elShort.textContent = shortCnt;
-      if (elOver) elOver.textContent = overCnt;
-
-      const totalVar = totalCnt - totalSys;
-      const footSys = document.getElementById("footTotalSystem");
-      const footCnt = document.getElementById("footTotalCounted");
-      const footVar = document.getElementById("footTotalVariance");
-      if (footSys) footSys.textContent = totalSys;
-      if (footCnt) footCnt.textContent = totalCnt;
-      if (footVar) {
-        footVar.textContent = totalVar === 0 ? "0" : totalVar > 0 ? `+${totalVar}` : `${totalVar}`;
-        footVar.className = `text-right py-2.5 px-2.5 text-[13px] font-bold ${totalVar === 0 ? "text-emerald-700" : totalVar < 0 ? "text-red-600" : "text-[#007aff]"}`;
-      }
-    }
-
-    function adjustItemCount(id, delta) {
-      const item = productById.get(id);
-      if (!item) return;
-      const current = item.countedQty !== null && item.countedQty !== "" ? Number(item.countedQty) : 0;
-      item.countedQty = Math.max(0, current + delta);
-      scheduleCloudPush();
-      if (!updateSingleRowDOM(item)) applyFilters();
-      else updateSummaryMetrics();
-    }
-
-    function setItemCount(id, val) {
-      const item = productById.get(id);
-      if (!item) return;
-      item.countedQty = val === "" ? null : Math.max(0, Number(val));
-      scheduleCloudPush();
-      if (!updateSingleRowDOM(item)) applyFilters();
-      else updateSummaryMetrics();
-    }
-
-    function setItemRemark(id, val) {
-      const item = productById.get(id);
-      if (!item) return;
-      item.remark = val;
-      scheduleCloudPush();
-    }
-
-    function handleCardBarcodeScan(e) {
-      if (e.key !== "Enter") return;
-      e.preventDefault();
-      clearTimeout(filterDebounceTimer);
-      const raw = (e.target.value || "").trim();
-      if (!raw) return;
-
-      const q = raw.toLowerCase();
-      const candidates = scanLookupMap.get(q) || [];
-      const match = candidates.find(p => selectedStockType === "All" || p.stockType === selectedStockType);
-
-      if (match) {
-        const cur = match.countedQty !== null && match.countedQty !== "" ? Number(match.countedQty) : 0;
-        match.countedQty = cur + 1;
-        scheduleCloudPush();
-        e.target.value = "";
-
-        applyFilters();
-        const idxInFiltered = filteredProducts.indexOf(match);
-        if (idxInFiltered !== -1 && idxInFiltered >= renderedCount) {
-          while (renderedCount <= idxInFiltered && renderedCount < filteredProducts.length) {
-            appendNextBatch();
-          }
-        }
-
-        playScanBeep(true);
-        showCin7Toast(`+1 Counted: ${match.code || match.name} (Total: ${match.countedQty})`);
-        requestAnimationFrame(() => {
-          const rowEl = document.getElementById("stock-row-" + match.id);
-          if (rowEl) {
-            rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
-            rowEl.classList.add("row-scanned");
-          }
-        });
+    function refreshView(resetBatch = true) {
+      filteredItems = computeFilteredItems();
+      if (resetBatch) {
+        state.renderedCount = Math.min(BATCH_SIZE, filteredItems.length);
       } else {
-        playScanBeep(false);
-        showCin7Toast(`Barcode / Code "${raw}" ကို စာရင်းထဲတွင် မတွေ့ပါ။`, true);
+        state.renderedCount = Math.min(Math.max(state.renderedCount, BATCH_SIZE), filteredItems.length);
+      }
+
+      const tbody = document.getElementById("stockTbody");
+      const mCards = document.getElementById("mobileCards");
+      const emptyState = document.getElementById("emptyState");
+      const loadMoreWrap = document.getElementById("loadMoreWrap");
+
+      if (filteredItems.length === 0) {
+        tbody.innerHTML = "";
+        mCards.innerHTML = "";
+        emptyState.style.display = "block";
+        loadMoreWrap.style.display = "none";
+        document.getElementById("shownCount").textContent = "0";
+      } else {
+        emptyState.style.display = "none";
+        const slice = filteredItems.slice(0, state.renderedCount);
+        tbody.innerHTML = slice.map((item, idx) => buildRowHtml(item, idx)).join("");
+        mCards.innerHTML = slice.map((item, idx) => buildMobileCardHtml(item, idx)).join("");
+        document.getElementById("shownCount").textContent = String(slice.length);
+        loadMoreWrap.style.display = state.renderedCount < filteredItems.length ? "block" : "none";
+      }
+
+      updateSummaryAndTotals();
+    }
+
+    function renderMoreRows() {
+      if (state.renderedCount >= filteredItems.length) return;
+      const prev = state.renderedCount;
+      const next = Math.min(prev + BATCH_SIZE, filteredItems.length);
+      const tbody = document.getElementById("stockTbody");
+      const mCards = document.getElementById("mobileCards");
+      const slice = filteredItems.slice(prev, next);
+
+      tbody.insertAdjacentHTML("beforeend", slice.map((item, idx) => buildRowHtml(item, prev + idx)).join(""));
+      mCards.insertAdjacentHTML("beforeend", slice.map((item, idx) => buildMobileCardHtml(item, prev + idx)).join(""));
+      state.renderedCount = next;
+      document.getElementById("shownCount").textContent = String(next);
+      document.getElementById("loadMoreWrap").style.display = next < filteredItems.length ? "block" : "none";
+    }
+
+    function onTableScroll() {
+      const el = document.getElementById("tableScroll");
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 160) {
+        renderMoreRows();
       }
     }
 
-    // Parse uploaded Excel (.xlsx, .xls, HTML-xls, .csv) & push to Firebase
+    function patchSingleRow(item) {
+      const cnt = Number(item.count || 0);
+      const { rowClass, varText, reconHtml } = getRowPresentation(item);
+
+      const row = document.getElementById(`row-${item.id}`);
+      if (row) {
+        row.classList.remove("row-match", "row-short", "row-over");
+        if (rowClass) row.classList.add(rowClass);
+        const varEl = document.getElementById(`var-${item.id}`);
+        if (varEl) varEl.textContent = varText;
+        const reconEl = document.getElementById(`recon-${item.id}`);
+        if (reconEl) reconEl.innerHTML = reconHtml;
+        const inputEl = row.querySelector(".count-input");
+        if (inputEl && Number(inputEl.value) !== cnt) inputEl.value = cnt;
+      }
+
+      const mCard = document.getElementById(`mcard-${item.id}`);
+      if (mCard) {
+        mCard.classList.remove("row-match", "row-short", "row-over");
+        if (rowClass) mCard.classList.add(rowClass);
+        const mVarEl = document.getElementById(`mvar-${item.id}`);
+        if (mVarEl) mVarEl.textContent = varText;
+        const mReconEl = document.getElementById(`mrecon-${item.id}`);
+        if (mReconEl) mReconEl.innerHTML = reconHtml;
+        const mInputEl = mCard.querySelector(".m-count-input");
+        if (mInputEl && Number(mInputEl.value) !== cnt) mInputEl.value = cnt;
+      }
+    }
+
+    function adjustCount(id, newVal) {
+      const item = state.items.find((x) => x.id === id);
+      if (!item) return;
+      item.count = Math.max(0, Number(newVal) || 0);
+      item._touched = true;
+      persistLocalState();
+      if (state.statusFilter !== "ALL") {
+        refreshView(false);
+      } else {
+        patchSingleRow(item);
+        updateSummaryAndTotals();
+      }
+      scheduleFirebasePush();
+    }
+
+    function stepCount(id, delta) {
+      const item = state.items.find((x) => x.id === id);
+      if (!item) return;
+      adjustCount(id, Number(item.count || 0) + delta);
+    }
+
+    function setCountInput(id, val) {
+      adjustCount(id, val);
+    }
+
+    function onGlobalRemarkChange(val) {
+      state.globalRemark = val;
+      persistLocalState();
+      scheduleFirebasePush();
+    }
+
+    function requestConfirm(action) {
+      state.pendingConfirm = action;
+      const bar = document.getElementById("confirmBar");
+      const msg = document.getElementById("confirmMessage");
+      msg.textContent =
+        action === "RESET_COUNTS"
+          ? "ကောက်ထားသော Physical Count များအားလုံးကို 0 သို့ ပြန်သတ်မှတ်မလား?"
+          : "တင်ထားသော Product စာရင်းအားလုံးကို အပြီးဖျက်မလား?";
+      bar.classList.add("show");
+    }
+
+    function cancelConfirm() {
+      state.pendingConfirm = null;
+      document.getElementById("confirmBar").classList.remove("show");
+    }
+
+    function executeConfirm() {
+      const action = state.pendingConfirm;
+      cancelConfirm();
+      if (action === "RESET_COUNTS") {
+        for (const item of state.items) {
+          item.count = 0;
+          item._touched = false;
+        }
+        state.globalRemark = "";
+        document.getElementById("globalRemarkInput").value = "";
+        persistLocalState();
+        refreshView(true);
+        scheduleFirebasePush();
+        showToast("Physical Counts များ ပြန်လည်ရှင်းလင်းပြီးပါပြီ။");
+      } else if (action === "CLEAR_ALL") {
+        state.items = [];
+        state.fileName = "";
+        state.globalRemark = "";
+        codeLookup.clear();
+        document.getElementById("globalRemarkInput").value = "";
+        document.getElementById("fileMetaText").textContent = "No file loaded";
+        persistLocalState();
+        refreshView(true);
+        scheduleFirebasePush();
+        showToast("Data အားလုံး ရှင်းလင်းပြီးပါပြီ။");
+      }
+    }
+
+    /* SMART PIVOTGRID / CIN7 EXCEL PARSER (Auto-detects Header Row & Splits SOH / Holding) */
+    function parsePivotGridSheet(worksheet) {
+      const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+      if (!matrix || matrix.length === 0) return [];
+
+      let headerRowIdx = -1;
+      const headerKeywords = [
+        "product code", "sku", "product name", "category", "barcode",
+        "soh", "stock on hand", "holding", "available", "qty"
+      ];
+
+      for (let r = 0; r < Math.min(matrix.length, 25); r++) {
+        const rowVals = matrix[r].map((c) => String(c || "").trim().toLowerCase());
+        const hits = rowVals.filter((v) => headerKeywords.some((kw) => v === kw || v.includes(kw))).length;
+        if (hits >= 2) {
+          headerRowIdx = r;
+          break;
+        }
+      }
+
+      if (headerRowIdx === -1) headerRowIdx = 0;
+
+      const rawHeaders = matrix[headerRowIdx].map((h) => String(h || "").trim());
+      const findCol = (patterns) => {
+        for (const p of patterns) {
+          const idx = rawHeaders.findIndex((h) => {
+            const low = h.toLowerCase();
+            return low === p || low.includes(p);
+          });
+          if (idx !== -1) return idx;
+        }
+        return -1;
+      };
+
+      const colCode = findCol(["product code", "sku", "item code", "code"]);
+      const colBarcode = findCol(["barcode", "ean", "upc"]);
+      const colSerial = findCol(["serial", "lot"]);
+      const colCategory = findCol(["category", "product type", "group"]);
+      const colName = findCol(["product name", "product", "item name", "description", "name"]);
+      const colOption = findCol(["option", "variant", "size", "color", "model"]);
+      const colSoh = findCol(["soh", "stock on hand", "on hand"]);
+      const colHolding = findCol(["holding", "allocated", "incoming", "hold"]);
+      const colGenericStock = findCol(["available", "system stock", "system", "qty", "quantity", "stock"]);
+      const colType = findCol(["type", "stock type", "location"]);
+
+      const parsedItems = [];
+      let lastCategory = "General";
+      let lastCode = "";
+      let lastName = "";
+      let lastBarcode = "FIFO";
+      let lastSerial = "FIFO";
+
+      const parseNum = (val) => {
+        if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+        const n = Number(String(val ?? "").replace(/,/g, "").trim());
+        return Number.isFinite(n) ? n : 0;
+      };
+
+      for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r];
+        if (!row || row.every((c) => String(c || "").trim() === "")) continue;
+
+        const rowJoined = row.map((c) => String(c || "").trim().toLowerCase()).join(" ");
+        if (rowJoined.includes("grand total") || rowJoined.startsWith("total")) continue;
+
+        const rawCategory = colCategory >= 0 ? String(row[colCategory] || "").trim() : "";
+        const rawCode = colCode >= 0 ? String(row[colCode] || "").trim() : "";
+        const rawName = colName >= 0 ? String(row[colName] || "").trim() : "";
+        const rawOption = colOption >= 0 ? String(row[colOption] || "").trim() : "";
+        const rawBarcode = colBarcode >= 0 ? String(row[colBarcode] || "").trim() : "";
+        const rawSerial = colSerial >= 0 ? String(row[colSerial] || "").trim() : "";
+
+        if (rawCategory && !rawCategory.toLowerCase().includes("total")) lastCategory = rawCategory;
+        if (rawCode && !rawCode.toLowerCase().includes("total")) {
+          lastCode = rawCode;
+          lastBarcode = rawBarcode || "FIFO";
+          lastSerial = rawSerial || "FIFO";
+        }
+        if (rawName && !rawName.toLowerCase().includes("total")) lastName = rawName;
+
+        const code = rawCode || lastCode;
+        const name = rawName || lastName || code;
+        if (!code && !name) continue;
+
+        const barcode = rawBarcode || lastBarcode || "FIFO";
+        const serial = rawSerial || lastSerial || "FIFO";
+        const category = rawCategory || lastCategory || "General";
+        const uidBase = `${r}_${Date.now().toString(36)}`;
+
+        if (colSoh >= 0 || colHolding >= 0) {
+          const sohQty = colSoh >= 0 ? parseNum(row[colSoh]) : 0;
+          const holdQty = colHolding >= 0 ? parseNum(row[colHolding]) : 0;
+
+          if (sohQty > 0 || (sohQty === 0 && holdQty === 0 && colSoh >= 0)) {
+            parsedItems.push({
+              id: `soh_${uidBase}`,
+              type: "SOH",
+              code,
+              barcode,
+              serial,
+              category,
+              name,
+              option: rawOption,
+              systemStock: sohQty,
+              count: 0,
+              _touched: false
+            });
+          }
+          if (holdQty > 0) {
+            parsedItems.push({
+              id: `hold_${uidBase}`,
+              type: "HOLDING",
+              code,
+              barcode,
+              serial,
+              category,
+              name,
+              option: rawOption,
+              systemStock: holdQty,
+              count: 0,
+              _touched: false
+            });
+          }
+        } else {
+          const explicitType = colType >= 0 ? String(row[colType] || "").toUpperCase() : "";
+          const type = explicitType.includes("HOLD") ? "HOLDING" : "SOH";
+          const qty = colGenericStock >= 0 ? parseNum(row[colGenericStock]) : 0;
+          parsedItems.push({
+            id: `row_${uidBase}`,
+            type,
+            code,
+            barcode,
+            serial,
+            category,
+            name,
+            option: rawOption,
+            systemStock: qty,
+            count: 0,
+            _touched: false
+          });
+        }
+      }
+
+      return parsedItems;
+    }
+
     function handleExcelFileUpload(event) {
-      const file = event.target.files?.[0];
+      const file = event.target.files && event.target.files[0];
       if (!file) return;
 
-      const label = document.getElementById("uploadedFileLabel");
-      if (label) label.textContent = `Reading: ${file.name}...`;
-
       const reader = new FileReader();
-      reader.onload = async function(e) {
+      reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target.result);
-          let rows2D = [];
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.SheetNames[0];
+          const items = parsePivotGridSheet(workbook.Sheets[firstSheet]);
 
-          // Detect HTML-table disguised as .xls/.xlsx (Cin7 PivotGrid export)
-          const textPreview = new TextDecoder("utf-8", { fatal: false }).decode(data.slice(0, 512)).trim();
-          if (textPreview.startsWith("<") && (textPreview.toLowerCase().includes("<table") || textPreview.toLowerCase().includes("<html"))) {
-            const fullHtml = new TextDecoder("utf-8").decode(data);
-            const doc = new DOMParser().parseFromString(fullHtml, "text/html");
-            const trs = Array.from(doc.querySelectorAll("tr"));
-            rows2D = trs.map(tr => Array.from(tr.querySelectorAll("th, td")).map(cell => cell.textContent.trim()));
-          } else if (typeof XLSX !== "undefined") {
-            const workbook = XLSX.read(data, { type: "array" });
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            rows2D = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
-          } else {
-            const fullText = new TextDecoder("utf-8").decode(data);
-            rows2D = fullText.split(/\r?\n/).map(line => line.split(line.includes("\t") ? "\t" : ","));
+          if (!items.length) {
+            showToast("Excel ထဲမှ Product စာရင်း မတွေ့ပါ။");
+            return;
           }
 
-          if (!rows2D || rows2D.length === 0) {
-            throw new Error("Empty sheet");
-          }
-
-          // Locate header row dynamically
-          let headerIdx = -1;
-          for (let r = 0; r < Math.min(15, rows2D.length); r++) {
-            const joined = rows2D[r].map(c => String(c || "").toLowerCase().trim()).join("|");
-            if (joined.includes("product code") || joined.includes("barcode") || joined.includes("soh")) {
-              headerIdx = r;
-              break;
-            }
-          }
-
-          let colMap = {
-            category: 0,
-            product: 1,
-            code: 2,
-            barcode: 3,
-            option1: 4,
-            option2: 5,
-            size: 6,
-            soh: 7,
-            holding: 8,
-            serial: -1
-          };
-
-          if (headerIdx !== -1) {
-            const hdr = rows2D[headerIdx].map(c => String(c || "").toLowerCase().trim());
-            const findCol = (names) => hdr.findIndex(h => names.some(n => h === n || h.includes(n)));
-            const cCat = findCol(["category"]);
-            const cProd = hdr.findIndex(h => h === "product" || h === "product name" || h === "name");
-            const cCode = findCol(["product code", "sku", "code"]);
-            const cBar = findCol(["barcode", "ean", "upc"]);
-            const cOpt1 = findCol(["option 1", "option1"]);
-            const cOpt2 = findCol(["option 2", "option2"]);
-            const cSize = findCol(["size"]);
-            const cSoh = findCol(["soh", "stock on hand", "system stock"]);
-            const cHold = findCol(["holding"]);
-            const cSer = findCol(["serial"]);
-
-            if (cCat !== -1) colMap.category = cCat;
-            if (cProd !== -1) colMap.product = cProd;
-            if (cCode !== -1) colMap.code = cCode;
-            if (cBar !== -1) colMap.barcode = cBar;
-            if (cOpt1 !== -1) colMap.option1 = cOpt1;
-            if (cOpt2 !== -1) colMap.option2 = cOpt2;
-            if (cSize !== -1) colMap.size = cSize;
-            if (cSoh !== -1) colMap.soh = cSoh;
-            if (cHold !== -1) colMap.holding = cHold;
-            if (cSer !== -1) colMap.serial = cSer;
-          }
-
-          const startRow = headerIdx !== -1 ? headerIdx + 1 : 0;
-          const parsedItems = [];
-          let idCounter = 1;
-
-          for (let i = startRow; i < rows2D.length; i++) {
-            const row = rows2D[i];
-            if (!row || row.length === 0) continue;
-            const rowStr = row.join(" ").toLowerCase();
-            if (rowStr.includes("grand total") || rowStr.includes("subtotal")) continue;
-
-            const category = String(row[colMap.category] ?? "").trim();
-            const name = String(row[colMap.product] ?? "").trim();
-            const code = String(row[colMap.code] ?? "").trim();
-            const barcode = String(row[colMap.barcode] ?? "").trim();
-            const option1 = String(row[colMap.option1] ?? "").trim();
-            const option2 = String(row[colMap.option2] ?? "").trim();
-            const size = String(row[colMap.size] ?? "").trim();
-            const serial = colMap.serial !== -1 ? String(row[colMap.serial] ?? "").trim() : "";
-
-            if (!name && !code && !barcode) continue;
-
-            const sohVal = parseFloat(String(row[colMap.soh] ?? "0").replace(/,/g, "")) || 0;
-            const holdingVal = parseFloat(String(row[colMap.holding] ?? "0").replace(/,/g, "")) || 0;
-
-            if (sohVal !== 0 || holdingVal === 0) {
-              parsedItems.push({
-                id: idCounter++,
-                category,
-                name: name || code,
-                code,
-                barcode,
-                serial,
-                option1,
-                option2,
-                size,
-                stockType: "SOH",
-                soh: sohVal,
-                countedQty: null,
-                remark: ""
-              });
-            }
-            if (holdingVal !== 0) {
-              parsedItems.push({
-                id: idCounter++,
-                category,
-                name: name || code,
-                code,
-                barcode,
-                serial,
-                option1,
-                option2,
-                size,
-                stockType: "Holding",
-                soh: holdingVal,
-                countedQty: null,
-                remark: ""
-              });
-            }
-          }
-
-          if (parsedItems.length === 0) {
-            throw new Error("No valid product rows found");
-          }
-
-          products = parsedItems;
-          rebuildIndexes();
-          applyFilters();
-          if (label) label.textContent = `Loaded: ${file.name} (${products.length} rows)`;
-          await pushToFirebaseNow();
-          showCin7Toast(`Excel ဖိုင်မှ စာရင်း (${products.length} rows) တင်ပြီး Device အားလုံးသို့ Sync လုပ်ပြီးပါပြီ။`);
-        } catch (err) {
-          console.error(err);
-          if (label) label.textContent = "";
-          showCin7Toast("Failed to read Excel file. Please ensure it is a valid .xlsx, .xls, or .csv file.", true);
+          state.items = items;
+          state.fileName = file.name;
+          rebuildLookup();
+          persistLocalState();
+          refreshView(true);
+          scheduleFirebasePush();
+          document.getElementById("fileMetaText").textContent = `Loaded: ${file.name} (${state.items.length})`;
+          showToast(`${state.items.length} rows တင်ပြီးပါပြီ။`);
+          setMobileTab("list");
+        } catch (_) {
+          showToast("Excel ဖိုင်ဖတ်ရာတွင် အဆင်မပြေပါ။");
         }
-        event.target.value = "";
       };
       reader.readAsArrayBuffer(file);
+      event.target.value = "";
     }
 
-    function exportTableToCSV() {
-      if (filteredProducts.length === 0) {
-        showCin7Toast("No rows to export.", true);
+    function downloadCsv() {
+      if (!filteredItems.length) {
+        showToast("Export လုပ်ရန် Data မရှိပါ။");
         return;
       }
-      const headers = ["Type", "Product Code", "Barcode", "Category", "Product Name", "Options", "System Stock", "Physical Count", "Variance", "Remark"];
+      const headers = [
+        "#", "Type", "Product Code", "Barcode", "Serial No.",
+        "Category", "Product Name", "Option", "System Stock",
+        "Physical Count", "Variance", "Reconciliation", "Remark"
+      ];
       const lines = [headers.join(",")];
-      filteredProducts.forEach(p => {
-        const sys = Number(p.soh || 0);
-        const hasCnt = p.countedQty !== null && p.countedQty !== "";
-        const cnt = hasCnt ? Number(p.countedQty) : "";
-        const variance = hasCnt ? cnt - sys : "";
-        const opts = [p.option1, p.option2, p.size].filter(Boolean).join(" / ");
-        const vals = [p.stockType, p.code, p.barcode, p.category, p.name, opts, sys, cnt, variance, p.remark].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+      filteredItems.forEach((item, idx) => {
+        const sys = Number(item.systemStock || 0);
+        const cnt = Number(item.count || 0);
+        const diff = cnt - sys;
+        const st = getItemStatus(item);
+        const recon = st === "MATCHED" ? "Matched" : st === "SHORT" ? "Short" : st === "OVER" ? "Over" : "Uncounted";
+        const vals = [
+          idx + 1, item.type, item.code, item.barcode, item.serial,
+          item.category, item.name, item.option, sys, cnt, diff, recon, state.globalRemark
+        ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`);
         lines.push(vals.join(","));
       });
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1328,67 +1853,70 @@
       URL.revokeObjectURL(url);
     }
 
-    // Camera Barcode Scanner
-    async function openCameraScannerModal() {
-      const modal = document.getElementById("cameraScannerModal");
-      const video = document.getElementById("cameraVideoPreview");
-      const status = document.getElementById("cameraStatusMessage");
-      if (!modal || !video) return;
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+    async function openCamModal() {
+      const modal = document.getElementById("camModal");
+      const video = document.getElementById("camVideo");
+      modal.classList.add("show");
 
-      try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        video.srcObject = cameraStream;
-        if ("BarcodeDetector" in window) {
-          const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "qr_code", "upc_a"] });
-          const scanLoop = async () => {
-            if (!cameraStream) return;
-            try {
-              const barcodes = await detector.detect(video);
-              if (barcodes.length > 0) {
-                const code = barcodes[0].rawValue;
-                closeCameraScannerModal();
-                const input = document.getElementById("cardBarcodeInput");
-                if (input) {
-                  input.value = code;
-                  handleCardBarcodeScan({ key: "Enter", preventDefault: () => {}, target: input });
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" }
+          });
+          video.srcObject = camStream;
+          if ("BarcodeDetector" in window) {
+            const detector = new BarcodeDetector({
+              formats: ["ean_13", "ean_8", "code_128", "code_39", "qr_code", "upc_a", "upc_e"]
+            });
+            const scanLoop = async () => {
+              if (!modal.classList.contains("show")) return;
+              try {
+                const barcodes = await detector.detect(video);
+                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                  handleScanSubmit(barcodes[0].rawValue);
                 }
-                return;
-              }
-            } catch (e) {}
-            requestAnimationFrame(scanLoop);
-          };
-          requestAnimationFrame(scanLoop);
-        } else if (status) {
-          status.textContent = "Camera active. (Auto-detection requires Chrome/Android BarcodeDetector)";
+              } catch (_) {}
+              camRafId = requestAnimationFrame(scanLoop);
+            };
+            camRafId = requestAnimationFrame(scanLoop);
+          }
+        } catch (_) {
+          document.getElementById("camHint").textContent = "Camera access unavailable; type or scan code below.";
         }
-      } catch (err) {
-        if (status) status.textContent = "Unable to access camera. Please allow camera permissions.";
       }
     }
 
-    function closeCameraScannerModal() {
-      const modal = document.getElementById("cameraScannerModal");
-      if (modal) {
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-      }
-      if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-        cameraStream = null;
+    function closeCamModal() {
+      document.getElementById("camModal").classList.remove("show");
+      if (camRafId) cancelAnimationFrame(camRafId);
+      camRafId = null;
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
       }
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function handleScanSubmit(code) {
+      const clean = String(code || "").trim();
+      if (!clean) return;
+      const matched = codeLookup.get(clean.toLowerCase());
+      if (matched) {
+        adjustCount(matched.id, Number(matched.count || 0) + 1);
+        showToast(`Scanned +1: ${matched.code || matched.name}`);
+      } else {
+        document.getElementById("barcodeInput").value = clean;
+        state.searchQuery = clean.toLowerCase();
+        refreshView(true);
+        showToast(`Filtered by: ${clean}`);
+      }
+      closeCamModal();
+      setMobileTab("list");
     }
 
-    window.addEventListener("DOMContentLoaded", initStockData);
+    applyThemeMode();
+    loadLocalState();
+    refreshView(true);
+    pullFromFirebaseNow(false);
   </script>
 </body>
 </html>
