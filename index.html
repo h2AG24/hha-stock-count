@@ -407,11 +407,29 @@
 
     /* ───────── Summary ───────── */
     .summary-strip {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 6px 4px;
       flex-shrink: 0;
     }
+    .summary-kpis { display: grid; grid-template-columns: repeat(6, 1fr); }
+
+    .summary-progress { padding: 0 16px; display: flex; flex-direction: column; gap: 7px; }
+    .prog-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 13px; font-weight: 600; color: var(--text-muted);
+    }
+    .prog-head strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
+    #progPct { font-size: 16px; font-weight: 800; }
+    .prog-track {
+      display: flex; height: 10px; border-radius: 999px; overflow: hidden;
+      background: var(--pill-bg); box-shadow: inset 0 0 0 1px var(--row-border);
+    }
+    .prog-track .seg { height: 100%; width: 0; transition: width .4s ease; }
+    .seg-ok { background: #10b981; }
+    .seg-short { background: #ef4444; }
+    .seg-over { background: #3b82f6; }
     .kpi {
       display: flex;
       flex-direction: column;
@@ -467,6 +485,8 @@
     }
     .link-btn:hover { filter: brightness(1.1); }
     .lb-csv { color: var(--accent); }
+    .lb-cat { color: var(--text-main); }
+    .btn.is-off { opacity: .6; }
     .lb-reset { color: #d97706; }
     .lb-clear { color: #dc2626; }
 
@@ -748,6 +768,31 @@
     .modal-card { width: min(460px, 100%); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; }
     .modal-head strong { font-size: 15px; }
+    .modal-card.wide { width: min(900px, 100%); max-height: min(84dvh, 760px); overflow: hidden; }
+    .modal-sub { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .cat-scroll {
+      overflow: auto; min-height: 0;
+      border-radius: 14px; border: 1px solid var(--row-border);
+      background: var(--glass-strong);
+    }
+    table.cat-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 660px; }
+    .cat-table th {
+      position: sticky; top: 0; z-index: 1;
+      background: var(--glass-strong); color: var(--text-muted);
+      font-size: 12px; font-weight: 700; text-align: right;
+      padding: 10px 10px; border-bottom: 1px solid var(--row-border); white-space: nowrap;
+    }
+    .cat-table th:first-child, .cat-table td:first-child { text-align: left; }
+    .cat-table td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--row-border); font-variant-numeric: tabular-nums; }
+    .cat-table tbody tr:last-child td { border-bottom: none; }
+    .cat-name { font-weight: 700; line-height: 1.45; min-width: 150px; }
+    .mini-bar { display: flex; height: 5px; border-radius: 999px; overflow: hidden; background: var(--row-border); margin-top: 6px; }
+    .mini-bar span { height: 100%; }
+    .cat-table .c-ok { color: var(--ok-text); font-weight: 700; }
+    .cat-table .c-short { color: var(--short-text); font-weight: 700; }
+    .cat-table .c-over { color: var(--over-text); font-weight: 700; }
+    .cat-table .c-none { color: var(--text-muted); }
+    .cat-table tfoot td { font-weight: 800; background: var(--accent-soft); border-top: 1px solid var(--row-border); position: sticky; bottom: 0; }
     video { width: 100%; max-height: 260px; border-radius: 16px; background: #000; object-fit: cover; }
 
     /* ───────── Tablet ───────── */
@@ -791,8 +836,13 @@
       .search-input, select, .btn { height: 40px; }
       .hint-text { white-space: normal; }
 
-      .summary-strip { display: flex; overflow-x: auto; padding: 2px 4px; scrollbar-width: none; }
-      .summary-strip::-webkit-scrollbar { display: none; }
+      .summary-strip { padding: 8px 4px 2px; }
+      .summary-progress { padding: 0 12px; }
+      .summary-kpis { display: flex; overflow-x: auto; scrollbar-width: none; }
+      .summary-kpis::-webkit-scrollbar { display: none; }
+      .table-toolbar { flex-wrap: wrap; }
+      .table-actions { width: 100%; overflow-x: auto; scrollbar-width: none; }
+      .table-actions::-webkit-scrollbar { display: none; }
       .kpi { padding: 6px 12px; flex: 0 0 auto; }
       .kpi strong { font-size: 18px; }
 
@@ -861,6 +911,7 @@
             <button type="button" class="clear-x" onclick="clearSearch()" title="Clear" aria-label="Clear">×</button>
           </div>
           <button type="button" class="btn btn-ghost" onclick="openCamModal()">Cam</button>
+          <button type="button" id="soundBtn" class="btn btn-ghost" onclick="toggleSound()" aria-pressed="true" title="Scan beep &amp; vibration">Beep: On</button>
         </div>
         <div class="hint-text">Type to filter, or scan / press <strong>Enter</strong> to add <strong>+1 Count</strong>.</div>
       </div>
@@ -885,12 +936,25 @@
     </section>
 
     <section class="summary-strip glass">
+      <div class="summary-progress">
+        <div class="prog-head">
+          <span>ကောက်ပြီး <strong id="progCount">0</strong> / <strong id="progTotal">0</strong></span>
+          <strong id="progPct">0%</strong>
+        </div>
+        <div class="prog-track" id="progBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Counting progress">
+          <span id="progMatch" class="seg seg-ok"></span>
+          <span id="progShort" class="seg seg-short"></span>
+          <span id="progOver" class="seg seg-over"></span>
+        </div>
+      </div>
+      <div class="summary-kpis">
       <div class="kpi"><span class="kpi-label">SKUs</span><strong id="sumSkus">0</strong></div>
       <div class="kpi"><span class="kpi-label">System</span><strong id="sumSys">0</strong></div>
       <div class="kpi"><span class="kpi-label">Counted</span><strong id="sumCnt">0</strong></div>
       <div class="kpi"><span class="kpi-label"><span class="dot" style="background:#10b981"></span>ကိုက်</span><strong id="sumMatch">0</strong></div>
       <div class="kpi"><span class="kpi-label"><span class="dot" style="background:#ef4444"></span>အလို</span><strong id="sumShort">0</strong></div>
       <div class="kpi"><span class="kpi-label"><span class="dot" style="background:#3b82f6"></span>အပို</span><strong id="sumOver">0</strong></div>
+      </div>
     </section>
 
     <section class="table-card glass">
@@ -901,6 +965,7 @@
           <strong id="activeFilterLabel">All (SOH &amp; Holding)</strong>
         </div>
         <div class="table-actions">
+          <button type="button" class="link-btn lb-cat" onclick="openCategoryModal()">Category</button>
           <button type="button" class="link-btn lb-csv" onclick="downloadCsv()">CSV</button>
           <button type="button" class="link-btn lb-reset" onclick="requestConfirm('RESET_COUNTS')">Reset</button>
           <button type="button" class="link-btn lb-clear" onclick="requestConfirm('CLEAR_ALL')">Clear</button>
@@ -1001,6 +1066,19 @@
     </div>
   </div>
 
+  <div id="catModal" class="modal-backdrop" onclick="if(event.target===this)closeCategoryModal()">
+    <div class="modal-card wide glass" role="dialog" aria-modal="true" aria-label="Category Summary">
+      <div class="modal-head">
+        <div>
+          <strong>Category Summary</strong>
+          <div class="modal-sub">Category အလိုက် ကိုက် / အလို / အပို</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-compact" onclick="closeCategoryModal()">Close</button>
+      </div>
+      <div id="catBody" class="cat-scroll"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -1094,7 +1172,7 @@
     function getItemStatus(item) {
       const cnt = Number(item.count ?? 0);
       const sys = Number(item.systemStock ?? 0);
-      if (cnt === 0 && !item._touched) return "UNCOUNTED";
+      if (cnt === 0) return "UNCOUNTED";
       if (cnt === sys) return "MATCHED";
       if (cnt < sys) return "SHORT";
       return "OVER";
@@ -1245,7 +1323,7 @@
           rebuildLookup();
           persistLocalState();
           refreshView(true);
-          if (showErrorToast) showToast("Firebase မှ Data Sync ပြီးပါပြီ။");
+                    if (showErrorToast) showToast("Firebase မှ Data Sync ပြီးပါပြီ။");
         } else if (showErrorToast) {
           showToast("Firebase တွင် Data မရှိသေးပါ (null)။");
         }
@@ -1305,11 +1383,13 @@
         const matched = codeLookup.get(raw.toLowerCase());
         if (matched) {
           adjustCount(matched.id, Number(matched.count || 0) + 1);
+          scanFeedback("ok");
           showToast(`+1 Count: ${matched.code || matched.name}`);
           setMobileTab("list");
         } else {
           state.searchQuery = raw.toLowerCase();
           refreshView(true);
+          if (!filteredItems.length) scanFeedback("error");
           setMobileTab("list");
         }
       }
@@ -1359,6 +1439,7 @@
       }
       const filtVar = filtCnt - filtSys;
 
+      updateProgress(matched, shortCount, overCount);
       document.getElementById("sumSkus").textContent = state.items.length;
       document.getElementById("sumSys").textContent = totalSys;
       document.getElementById("sumCnt").textContent = totalCnt;
@@ -1607,7 +1688,7 @@
         persistLocalState();
         refreshView(true);
         scheduleFirebasePush();
-        showToast("Counts နှင့် Remarks များ ပြန်လည်ရှင်းလင်းပြီးပါပြီ။");
+                showToast("Counts နှင့် Remarks များ ပြန်လည်ရှင်းလင်းပြီးပါပြီ။");
       } else if (action === "CLEAR_ALL") {
         state.items = [];
         state.fileName = "";
@@ -1616,7 +1697,7 @@
         persistLocalState();
         refreshView(true);
         scheduleFirebasePush();
-        showToast("Data အားလုံး ရှင်းလင်းပြီးပါပြီ။");
+                showToast("Data အားလုံး ရှင်းလင်းပြီးပါပြီ။");
       }
     }
 
@@ -1792,7 +1873,7 @@
           refreshView(true);
           scheduleFirebasePush();
           document.getElementById("fileMetaText").textContent = `Loaded: ${file.name} (${state.items.length})`;
-          showToast(`${state.items.length} rows တင်ပြီးပါပြီ။`);
+                    showToast(`${state.items.length} rows တင်ပြီးပါပြီ။`);
           setMobileTab("list");
         } catch (_) {
           showToast("Excel ဖိုင်ဖတ်ရာတွင် အဆင်မပြေပါ။");
@@ -1836,6 +1917,7 @@
     }
 
     async function openCamModal() {
+      ensureAudio();
       const modal = document.getElementById("camModal");
       const video = document.getElementById("camVideo");
       modal.classList.add("show");
@@ -1884,18 +1966,190 @@
       const matched = codeLookup.get(clean.toLowerCase());
       if (matched) {
         adjustCount(matched.id, Number(matched.count || 0) + 1);
+        scanFeedback("ok");
         showToast(`Scanned +1: ${matched.code || matched.name}`);
       } else {
         document.getElementById("barcodeInput").value = clean;
         state.searchQuery = clean.toLowerCase();
         refreshView(true);
+        if (!filteredItems.length) scanFeedback("error");
         showToast(`Filtered by: ${clean}`);
       }
       closeCamModal();
       setMobileTab("list");
     }
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeCategoryModal();
+    });
+
+    /* ───────── Scan beep & vibration ───────── */
+    const SOUND_KEY = "hha_stock_sound";
+    let soundOn = localStorage.getItem(SOUND_KEY) !== "off";
+    let audioCtx = null;
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      } catch (_) {}
+    }
+
+    function playTone(freq, start, dur, vol) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    }
+
+    function scanFeedback(kind) {
+      if (!soundOn) return;
+      try {
+        ensureAudio();
+        if (audioCtx) {
+          const t = audioCtx.currentTime;
+          if (kind === "ok") {
+            playTone(1046, t, 0.09, 0.25);
+          } else {
+            playTone(220, t, 0.12, 0.3);
+            playTone(170, t + 0.16, 0.18, 0.3);
+          }
+        }
+        if (navigator.vibrate) navigator.vibrate(kind === "ok" ? 35 : [60, 40, 60]);
+      } catch (_) {}
+    }
+
+    function updateSoundBtn() {
+      const btn = document.getElementById("soundBtn");
+      if (!btn) return;
+      btn.textContent = soundOn ? "Beep: On" : "Beep: Off";
+      btn.classList.toggle("is-off", !soundOn);
+      btn.setAttribute("aria-pressed", String(soundOn));
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      try { localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch (_) {}
+      updateSoundBtn();
+      if (soundOn) scanFeedback("ok");
+    }
+
+    /* ───────── Progress ───────── */
+    function updateProgress(matched, shortCount, overCount) {
+      const total = state.items.length;
+      const counted = matched + shortCount + overCount;
+      const pct = total ? Math.floor((counted / total) * 100) : 0;
+      const w = (n) => (total ? (n / total) * 100 : 0) + "%";
+      document.getElementById("progCount").textContent = counted;
+      document.getElementById("progTotal").textContent = total;
+      document.getElementById("progPct").textContent = pct + "%";
+      document.getElementById("progMatch").style.width = w(matched);
+      document.getElementById("progShort").style.width = w(shortCount);
+      document.getElementById("progOver").style.width = w(overCount);
+      document.getElementById("progBar").setAttribute("aria-valuenow", String(pct));
+    }
+
+    /* ───────── Category summary ───────── */
+    function buildCategorySummary() {
+      const map = new Map();
+      for (const item of state.items) {
+        const cat = String(item.category || "").trim() || "General";
+        let r = map.get(cat);
+        if (!r) {
+          r = { cat, skus: 0, sys: 0, cnt: 0, match: 0, short: 0, over: 0, none: 0 };
+          map.set(cat, r);
+        }
+        r.skus++;
+        r.sys += Number(item.systemStock || 0);
+        r.cnt += Number(item.count || 0);
+        const st = getItemStatus(item);
+        if (st === "MATCHED") r.match++;
+        else if (st === "SHORT") r.short++;
+        else if (st === "OVER") r.over++;
+        else r.none++;
+      }
+      return Array.from(map.values()).sort((a, b) => a.cat.localeCompare(b.cat));
+    }
+
+    function renderCategorySummary() {
+      const body = document.getElementById("catBody");
+      const rows = buildCategorySummary();
+      if (!rows.length) {
+        body.innerHTML = `<div class="empty-state">စာရင်းမရှိသေးပါ (0 Products)</div>`;
+        return;
+      }
+      const tot = { skus: 0, sys: 0, cnt: 0, match: 0, short: 0, over: 0, none: 0 };
+      const varCell = (v) => {
+        const cls = v < 0 ? "c-short" : v > 0 ? "c-over" : "c-ok";
+        return `<td class="${cls}">${v > 0 ? "+" + v : v}</td>`;
+      };
+      const pctW = (n, t) => (t ? (n / t) * 100 : 0) + "%";
+
+      const bodyHtml = rows.map((r) => {
+        for (const k of Object.keys(tot)) tot[k] += r[k];
+        return `
+          <tr>
+            <td>
+              <div class="cat-name">${escapeHtml(r.cat)}</div>
+              <div class="mini-bar">
+                <span class="seg-ok" style="width:${pctW(r.match, r.skus)}"></span>
+                <span class="seg-short" style="width:${pctW(r.short, r.skus)}"></span>
+                <span class="seg-over" style="width:${pctW(r.over, r.skus)}"></span>
+              </div>
+            </td>
+            <td>${r.skus}</td>
+            <td>${r.sys}</td>
+            <td>${r.cnt}</td>
+            ${varCell(r.cnt - r.sys)}
+            <td class="c-ok">${r.match}</td>
+            <td class="c-short">${r.short}</td>
+            <td class="c-over">${r.over}</td>
+            <td class="c-none">${r.none}</td>
+          </tr>`;
+      }).join("");
+
+      body.innerHTML = `
+        <table class="cat-table">
+          <thead>
+            <tr>
+              <th>Category</th><th>SKUs</th><th>System</th><th>Count</th><th>Var</th>
+              <th>ကိုက်</th><th>အလို</th><th>အပို</th><th>မကောက်ရသေး</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+          <tfoot>
+            <tr>
+              <td>TOTAL (${rows.length})</td>
+              <td>${tot.skus}</td><td>${tot.sys}</td><td>${tot.cnt}</td>
+              <td>${tot.cnt - tot.sys > 0 ? "+" : ""}${tot.cnt - tot.sys}</td>
+              <td>${tot.match}</td><td>${tot.short}</td><td>${tot.over}</td><td>${tot.none}</td>
+            </tr>
+          </tfoot>
+        </table>`;
+    }
+
+    function openCategoryModal() {
+      renderCategorySummary();
+      document.getElementById("catModal").classList.add("show");
+    }
+
+    function closeCategoryModal() {
+      const m = document.getElementById("catModal");
+      if (m) m.classList.remove("show");
+    }
+
     applyThemeMode();
+    updateSoundBtn();
     loadLocalState();
     refreshView(true);
     pullFromFirebaseNow(false);
