@@ -137,7 +137,6 @@
       border-radius: 18px;
     }
 
-    /* TOPBAR */
     .topbar {
       display: flex;
       align-items: center;
@@ -239,7 +238,6 @@
       background: #10b981;
     }
 
-    /* CONTROLS ROW (iPad / MacBook side-by-side) */
     .controls-row {
       display: grid;
       grid-template-columns: 1.35fr 1fr;
@@ -395,7 +393,6 @@
       text-overflow: ellipsis;
     }
 
-    /* SUMMARY STRIP */
     .summary-strip {
       display: flex;
       align-items: center;
@@ -421,7 +418,6 @@
       display: inline-block;
     }
 
-    /* TABLE / LIST CARD */
     .table-card {
       flex: 1;
       min-height: 0;
@@ -483,7 +479,6 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    /* DESKTOP & IPAD FIXED TABLE */
     table.desktop-table {
       width: 100%;
       table-layout: fixed;
@@ -633,7 +628,6 @@
       flex-shrink: 0;
     }
 
-    /* MOBILE CARD LIST (hidden on iPad/MacBook) */
     .mobile-cards {
       display: none;
       flex-direction: column;
@@ -649,6 +643,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
     }
 
     .m-card.row-match { background: var(--ok-row); border-color: var(--ok-text); }
@@ -702,7 +697,6 @@
       font-weight: 700;
     }
 
-    /* PHONE BOTTOM NAVIGATION BAR */
     .mobile-nav {
       display: none;
       flex-shrink: 0;
@@ -800,7 +794,6 @@
       object-fit: cover;
     }
 
-    /* PHONE BREAKPOINT (<= 767px) */
     @media (max-width: 767px) {
       .app-shell {
         padding: calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom)) 8px;
@@ -820,7 +813,6 @@
         flex-wrap: wrap;
       }
 
-      /* Phone Tab Visibility */
       body[data-mobile-tab="list"] .controls-row { display: none; }
       body[data-mobile-tab="scan"] #panelImport { display: none; }
       body[data-mobile-tab="scan"] .table-card { display: none; }
@@ -838,7 +830,6 @@
       }
     }
 
-    /* IPAD PORTRAIT / COMPACT TABLET (768px - 1024px) */
     @media (min-width: 768px) and (max-width: 1024px) {
       .app-shell { padding: 8px 10px; }
       .brand-sub { display: none; }
@@ -949,7 +940,6 @@
       </div>
 
       <div id="tableScroll" class="table-scroll" onscroll="onTableScroll()">
-        <!-- iPad & MacBook Fixed Table -->
         <table class="desktop-table">
           <colgroup>
             <col style="width:4%;" />
@@ -982,7 +972,6 @@
           <tbody id="stockTbody"></tbody>
         </table>
 
-        <!-- Phone Responsive Cards -->
         <div id="mobileCards" class="mobile-cards"></div>
 
         <div id="emptyState" class="empty-state">
@@ -1006,7 +995,6 @@
       </div>
     </section>
 
-    <!-- Phone Bottom Navigation Bar -->
     <nav class="mobile-nav glass" aria-label="Mobile Navigation">
       <button type="button" class="m-nav-btn active" data-mob-nav="list" onclick="setMobileTab('list')">
         <span>📋</span>
@@ -1040,7 +1028,7 @@
   <script>
     const FIREBASE_DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const FIREBASE_NODE = "hha_stock_count/current_session.json";
-    const LOCAL_STATE_KEY = "hha_stock_count_state_v2";
+    const LOCAL_STATE_KEY = "hha_stock_count_state_v3";
     const THEME_STORAGE_KEY = "hha_stock_theme_mode";
     const BATCH_SIZE = 120;
 
@@ -1127,18 +1115,17 @@
     }
 
     function getItemStatus(item) {
-      const cnt = Number(item.count || 0);
-      const sys = Number(item.systemStock || 0);
+      const cnt = Number(item.count ?? 0);
+      const sys = Number(item.systemStock ?? 0);
       if (cnt === 0 && !item._touched) return "UNCOUNTED";
-      const diff = cnt - sys;
-      if (diff === 0) return "MATCHED";
-      if (diff < 0) return "SHORT";
+      if (cnt === sys) return "MATCHED";
+      if (cnt < sys) return "SHORT";
       return "OVER";
     }
 
-    function getRowPresentation(item) {
-      const sys = Number(item.systemStock || 0);
-      const cnt = Number(item.count || 0);
+    function getRowColorState(item) {
+      const cnt = Number(item.count ?? 0);
+      const sys = Number(item.systemStock ?? 0);
       const diff = cnt - sys;
       const status = getItemStatus(item);
 
@@ -1418,7 +1405,7 @@
     function buildRowHtml(item, index) {
       const sys = Number(item.systemStock || 0);
       const cnt = Number(item.count || 0);
-      const { rowClass, varText, reconHtml } = getRowPresentation(item);
+      const { rowClass, varText, reconHtml } = getRowColorState(item);
       const typeUpper = String(item.type || "SOH").toUpperCase();
       const typeClass = typeUpper === "HOLDING" ? "type-holding" : "type-soh";
 
@@ -1438,7 +1425,7 @@
           <td>
             <div class="count-box">
               <button type="button" class="step-btn" onclick="stepCount('${item.id}', -1)">-</button>
-              <input type="number" class="count-input" value="${cnt}" min="0" onchange="setCountInput('${item.id}', this.value)" />
+              <input type="number" class="count-input" value="${cnt}" min="0" oninput="setCountInput('${item.id}', this.value)" onchange="setCountInput('${item.id}', this.value)" />
               <button type="button" class="step-btn" onclick="stepCount('${item.id}', 1)">+</button>
             </div>
           </td>
@@ -1451,7 +1438,7 @@
     function buildMobileCardHtml(item, index) {
       const sys = Number(item.systemStock || 0);
       const cnt = Number(item.count || 0);
-      const { rowClass, varText, reconHtml } = getRowPresentation(item);
+      const { rowClass, varText, reconHtml } = getRowColorState(item);
       const typeUpper = String(item.type || "SOH").toUpperCase();
       const typeClass = typeUpper === "HOLDING" ? "type-holding" : "type-soh";
 
@@ -1475,7 +1462,7 @@
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
               <button type="button" class="m-step-btn" onclick="stepCount('${item.id}', -1)">-</button>
-              <input type="number" class="m-count-input" value="${cnt}" min="0" onchange="setCountInput('${item.id}', this.value)" />
+              <input type="number" class="m-count-input" value="${cnt}" min="0" oninput="setCountInput('${item.id}', this.value)" onchange="setCountInput('${item.id}', this.value)" />
               <button type="button" class="m-step-btn" onclick="stepCount('${item.id}', 1)">+</button>
             </div>
           </div>
@@ -1537,8 +1524,8 @@
     }
 
     function patchSingleRow(item) {
-      const cnt = Number(item.count || 0);
-      const { rowClass, varText, reconHtml } = getRowPresentation(item);
+      const cnt = Number(item.count ?? 0);
+      const { rowClass, varText, reconHtml } = getRowColorState(item);
 
       const row = document.getElementById(`row-${item.id}`);
       if (row) {
@@ -1549,7 +1536,9 @@
         const reconEl = document.getElementById(`recon-${item.id}`);
         if (reconEl) reconEl.innerHTML = reconHtml;
         const inputEl = row.querySelector(".count-input");
-        if (inputEl && Number(inputEl.value) !== cnt) inputEl.value = cnt;
+        if (inputEl && document.activeElement !== inputEl && Number(inputEl.value) !== cnt) {
+          inputEl.value = cnt;
+        }
       }
 
       const mCard = document.getElementById(`mcard-${item.id}`);
@@ -1561,14 +1550,17 @@
         const mReconEl = document.getElementById(`mrecon-${item.id}`);
         if (mReconEl) mReconEl.innerHTML = reconHtml;
         const mInputEl = mCard.querySelector(".m-count-input");
-        if (mInputEl && Number(mInputEl.value) !== cnt) mInputEl.value = cnt;
+        if (mInputEl && document.activeElement !== mInputEl && Number(mInputEl.value) !== cnt) {
+          mInputEl.value = cnt;
+        }
       }
     }
 
     function adjustCount(id, newVal) {
-      const item = state.items.find((x) => x.id === id);
+      const item = state.items.find((x) => String(x.id) === String(id));
       if (!item) return;
-      item.count = Math.max(0, Number(newVal) || 0);
+      const parsed = parseInt(newVal, 10);
+      item.count = Number.isNaN(parsed) ? 0 : Math.max(0, parsed);
       item._touched = true;
       persistLocalState();
       if (state.statusFilter !== "ALL") {
@@ -1581,7 +1573,7 @@
     }
 
     function stepCount(id, delta) {
-      const item = state.items.find((x) => x.id === id);
+      const item = state.items.find((x) => String(x.id) === String(id));
       if (!item) return;
       adjustCount(id, Number(item.count || 0) + delta);
     }
@@ -1640,7 +1632,6 @@
       }
     }
 
-    /* SMART PIVOTGRID / CIN7 EXCEL PARSER (Auto-detects Header Row & Splits SOH / Holding) */
     function parsePivotGridSheet(worksheet) {
       const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
       if (!matrix || matrix.length === 0) return [];
