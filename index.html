@@ -108,7 +108,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
       padding: 7px 14px;
       flex-shrink: 0;
     }
@@ -137,7 +138,8 @@
     .header-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -146,6 +148,7 @@
       background: var(--pill-bg);
       border-radius: 999px;
       padding: 2px;
+      flex-shrink: 0;
     }
 
     .seg button {
@@ -188,16 +191,16 @@
 
     .split-controls {
       display: grid;
-      grid-template-columns: 1.6fr 1fr;
+      grid-template-columns: 1.55fr 1fr;
       gap: 8px;
       flex-shrink: 0;
     }
 
     .pane {
-      padding: 9px 12px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
       min-width: 0;
     }
 
@@ -211,11 +214,13 @@
     .pane-label {
       font-size: 11.5px;
       font-weight: 700;
+      white-space: nowrap;
     }
 
     .pane-row {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
       min-width: 0;
     }
@@ -233,19 +238,19 @@
     input[type="text"] { padding: 5px 10px; }
 
     .cat-select {
-      max-width: 155px;
-      min-width: 110px;
+      max-width: 170px;
+      min-width: 120px;
     }
 
     .code-input {
-      flex: 1;
-      min-width: 100px;
+      flex: 1 1 160px;
+      min-width: 130px;
       border-color: rgba(0, 122, 255, 0.35) !important;
     }
 
     .saveto-input {
-      flex: 1;
-      min-width: 90px;
+      flex: 1 1 120px;
+      min-width: 100px;
     }
 
     .btn {
@@ -268,11 +273,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 8px 12px;
       padding: 6px 14px;
       font-size: 11.5px;
       flex-shrink: 0;
-      overflow-x: auto;
     }
 
     .table-card {
@@ -287,6 +292,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
       padding: 6px 14px;
       font-size: 11.5px;
@@ -400,7 +406,7 @@
 
     .footer {
       display: grid;
-      grid-template-columns: 1fr 75px 95px 65px 150px;
+      grid-template-columns: 1fr 70px 85px 60px 140px;
       align-items: center;
       gap: 6px;
       padding: 7px 14px;
@@ -477,6 +483,19 @@
     }
 
     .toast.show { opacity: 1; }
+
+    /* iPad Portrait / Tablet Layout Fix */
+    @media (max-width: 1024px) {
+      .brand-sub { display: none; }
+      .split-controls { grid-template-columns: 1fr; gap: 6px; }
+      .cat-select { max-width: none; flex: 1 1 140px; }
+      .code-input { flex: 1 1 100%; }
+      table { font-size: 10.5px; }
+      thead th, td { padding: 5px 4px; }
+      .cnt-input { width: 32px; }
+      .step { width: 20px; }
+      .footer { grid-template-columns: 1fr 56px 68px 52px 115px; font-size: 10.5px; padding: 6px 10px; }
+    }
   </style>
 </head>
 <body>
@@ -570,14 +589,14 @@
           <colgroup>
             <col style="width:4%;" />
             <col style="width:7%;" />
-            <col style="width:18%;" />
+            <col style="width:17%;" />
             <col style="width:14%;" />
             <col style="width:22%;" />
             <col style="width:7%;" />
-            <col style="width:9.5%;" />
+            <col style="width:10%;" />
             <col style="width:5.5%;" />
             <col style="width:7.5%;" />
-            <col style="width:8.5%;" />
+            <col style="width:8%;" />
           </colgroup>
           <thead>
             <tr>
@@ -623,7 +642,7 @@
   <script>
     const DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const DB_PATH = "hha_stock_count/session_and_history.json";
-    const STORE_KEY = "hha_stock_cat_history_v1";
+    const STORE_KEY = "hha_stock_cat_history_v2";
     const THEME_KEY = "hha_stock_theme";
     const PAGE_STEP = 120;
 
