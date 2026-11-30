@@ -5,34 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>HHA Stock Count — Stock Count & Reconciliation</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <style>
     :root {
       color-scheme: light dark;
       --bg-1: #dbeafe;
-      --bg-2: #eff6ff;
+      --bg-2: #f8fafc;
       --bg-3: #e0e7ff;
-      --glass-bg: rgba(255, 255, 255, 0.74);
-      --glass-strong: rgba(255, 255, 255, 0.92);
-      --glass-border: rgba(255, 255, 255, 0.68);
-      --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-strong: rgba(255, 255, 255, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
       --text-main: #0f172a;
-      --text-muted: #475569;
-      --row-hover: rgba(59, 130, 246, 0.06);
-      --row-border: rgba(148, 163, 184, 0.22);
-      --input-bg: rgba(255, 255, 255, 0.9);
-      --input-border: rgba(148, 163, 184, 0.45);
+      --text-muted: #64748b;
+      --row-hover: rgba(59, 130, 246, 0.05);
+      --row-border: rgba(148, 163, 184, 0.18);
+      --input-bg: rgba(255, 255, 255, 0.92);
+      --input-border: rgba(148, 163, 184, 0.38);
       --accent: #007aff;
-      --accent-soft: rgba(0, 122, 255, 0.14);
-      --ok-row: rgba(16, 185, 129, 0.14);
-      --ok-bg: rgba(16, 185, 129, 0.18);
+      --accent-soft: rgba(0, 122, 255, 0.12);
+      --ok-row: rgba(16, 185, 129, 0.12);
+      --ok-bg: rgba(16, 185, 129, 0.16);
       --ok-text: #047857;
-      --short-row: rgba(239, 68, 68, 0.14);
-      --short-bg: rgba(239, 68, 68, 0.18);
+      --short-row: rgba(239, 68, 68, 0.12);
+      --short-bg: rgba(239, 68, 68, 0.16);
       --short-text: #b91c1c;
-      --over-row: rgba(59, 130, 246, 0.14);
-      --over-bg: rgba(59, 130, 246, 0.18);
+      --over-row: rgba(59, 130, 246, 0.12);
+      --over-bg: rgba(59, 130, 246, 0.16);
       --over-text: #1d4ed8;
-      --pill-bg: rgba(255, 255, 255, 0.65);
+      --pill-bg: rgba(241, 245, 249, 0.85);
       --toast-bg: rgba(15, 23, 42, 0.94);
       --toast-text: #f8fafc;
     }
@@ -40,62 +41,62 @@
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
         --bg-1: #172554;
-        --bg-2: #0b0f19;
+        --bg-2: #090d16;
         --bg-3: #1e1b4b;
-        --glass-bg: rgba(20, 26, 40, 0.74);
-        --glass-strong: rgba(24, 32, 50, 0.92);
-        --glass-border: rgba(255, 255, 255, 0.14);
-        --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        --glass-bg: rgba(20, 26, 40, 0.76);
+        --glass-strong: rgba(24, 32, 50, 0.94);
+        --glass-border: rgba(255, 255, 255, 0.12);
+        --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.1);
         --text-main: #f8fafc;
         --text-muted: #94a3b8;
-        --row-hover: rgba(96, 165, 250, 0.1);
-        --row-border: rgba(148, 163, 184, 0.16);
-        --input-bg: rgba(15, 23, 42, 0.78);
-        --input-border: rgba(148, 163, 184, 0.28);
+        --row-hover: rgba(96, 165, 250, 0.08);
+        --row-border: rgba(148, 163, 184, 0.14);
+        --input-bg: rgba(15, 23, 42, 0.82);
+        --input-border: rgba(148, 163, 184, 0.25);
         --accent: #38bdf8;
-        --accent-soft: rgba(56, 189, 248, 0.18);
-        --ok-row: rgba(16, 185, 129, 0.18);
-        --ok-bg: rgba(16, 185, 129, 0.24);
+        --accent-soft: rgba(56, 189, 248, 0.16);
+        --ok-row: rgba(16, 185, 129, 0.16);
+        --ok-bg: rgba(16, 185, 129, 0.22);
         --ok-text: #6ee7b7;
-        --short-row: rgba(239, 68, 68, 0.18);
-        --short-bg: rgba(239, 68, 68, 0.24);
+        --short-row: rgba(239, 68, 68, 0.16);
+        --short-bg: rgba(239, 68, 68, 0.22);
         --short-text: #fca5a5;
-        --over-row: rgba(59, 130, 246, 0.18);
-        --over-bg: rgba(59, 130, 246, 0.24);
+        --over-row: rgba(59, 130, 246, 0.16);
+        --over-bg: rgba(59, 130, 246, 0.22);
         --over-text: #93c5fd;
-        --pill-bg: rgba(30, 41, 59, 0.68);
-        --toast-bg: rgba(248, 250, 252, 0.94);
+        --pill-bg: rgba(30, 41, 59, 0.72);
+        --toast-bg: rgba(248, 250, 252, 0.95);
         --toast-text: #0f172a;
       }
     }
 
     :root[data-theme="dark"] {
       --bg-1: #172554;
-      --bg-2: #0b0f19;
+      --bg-2: #090d16;
       --bg-3: #1e1b4b;
-      --glass-bg: rgba(20, 26, 40, 0.74);
-      --glass-strong: rgba(24, 32, 50, 0.92);
-      --glass-border: rgba(255, 255, 255, 0.14);
-      --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --glass-bg: rgba(20, 26, 40, 0.76);
+      --glass-strong: rgba(24, 32, 50, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.1);
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --row-hover: rgba(96, 165, 250, 0.1);
-      --row-border: rgba(148, 163, 184, 0.16);
-      --input-bg: rgba(15, 23, 42, 0.78);
-      --input-border: rgba(148, 163, 184, 0.28);
+      --row-hover: rgba(96, 165, 250, 0.08);
+      --row-border: rgba(148, 163, 184, 0.14);
+      --input-bg: rgba(15, 23, 42, 0.82);
+      --input-border: rgba(148, 163, 184, 0.25);
       --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.18);
-      --ok-row: rgba(16, 185, 129, 0.18);
-      --ok-bg: rgba(16, 185, 129, 0.24);
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok-row: rgba(16, 185, 129, 0.16);
+      --ok-bg: rgba(16, 185, 129, 0.22);
       --ok-text: #6ee7b7;
-      --short-row: rgba(239, 68, 68, 0.18);
-      --short-bg: rgba(239, 68, 68, 0.24);
+      --short-row: rgba(239, 68, 68, 0.16);
+      --short-bg: rgba(239, 68, 68, 0.22);
       --short-text: #fca5a5;
-      --over-row: rgba(59, 130, 246, 0.18);
-      --over-bg: rgba(59, 130, 246, 0.24);
+      --over-row: rgba(59, 130, 246, 0.16);
+      --over-bg: rgba(59, 130, 246, 0.22);
       --over-text: #93c5fd;
-      --pill-bg: rgba(30, 41, 59, 0.68);
-      --toast-bg: rgba(248, 250, 252, 0.94);
+      --pill-bg: rgba(30, 41, 59, 0.72);
+      --toast-bg: rgba(248, 250, 252, 0.95);
       --toast-text: #0f172a;
     }
 
@@ -124,8 +125,8 @@
       max-width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      padding: 7px 10px;
+      gap: 8px;
+      padding: 8px 12px;
       overflow: hidden;
     }
 
@@ -138,27 +139,28 @@
       border-radius: 18px;
     }
 
+    /* TOPBAR */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 5px 12px;
+      gap: 10px;
+      padding: 6px 14px;
       flex-shrink: 0;
-      min-height: 40px;
+      min-height: 42px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       min-width: 0;
     }
 
     .brand-badge {
-      width: 25px;
-      height: 25px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
       background: linear-gradient(135deg, #007aff, #38bdf8);
       color: #fff;
       font-weight: 700;
@@ -170,12 +172,12 @@
 
     .brand-title {
       font-weight: 700;
-      font-size: 13.5px;
+      font-size: 14px;
       white-space: nowrap;
     }
 
     .brand-sub {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
@@ -185,7 +187,7 @@
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -201,9 +203,9 @@
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 3px 7px;
+      padding: 3px 8px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -217,10 +219,10 @@
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
+      gap: 6px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: var(--pill-bg);
       border: 1px solid var(--glass-border);
@@ -239,19 +241,20 @@
       background: #10b981;
     }
 
+    /* CONTROLS */
     .controls-row {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 8px;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 10px;
       flex-shrink: 0;
     }
 
     .panel {
-      padding: 7px 10px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 5px;
+      gap: 6px;
       min-width: 0;
     }
 
@@ -263,7 +266,7 @@
     }
 
     .panel-title {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -282,7 +285,7 @@
     .filter-line, .import-line {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: nowrap;
       min-width: 0;
     }
@@ -300,9 +303,9 @@
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -316,51 +319,51 @@
       background: var(--input-bg);
       color: var(--text-main);
       border: 1px solid var(--input-border);
-      border-radius: 9px;
-      font-size: 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
       outline: none;
     }
 
     select {
-      padding: 4px 6px;
+      padding: 4px 8px;
       flex-shrink: 0;
     }
 
     .search-wrap {
       position: relative;
       flex: 1;
-      min-width: 80px;
+      min-width: 100px;
       display: flex;
       align-items: center;
     }
 
     .search-input {
       width: 100%;
-      padding: 4px 20px 4px 8px;
+      padding: 5px 24px 5px 10px;
     }
 
     .clear-x {
       position: absolute;
-      right: 5px;
+      right: 6px;
       border: none;
       background: transparent;
       color: var(--text-muted);
       cursor: pointer;
-      font-size: 13px;
+      font-size: 14px;
       padding: 0 3px;
     }
 
     .btn {
       border: 1px solid var(--glass-border);
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 5px 12px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -387,20 +390,21 @@
     }
 
     .hint-text {
-      font-size: 10px;
+      font-size: 10.5px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    /* SUMMARY STRIP */
     .summary-strip {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 5px 12px;
-      font-size: 11px;
+      gap: 12px;
+      padding: 6px 14px;
+      font-size: 11.5px;
       flex-shrink: 0;
       overflow-x: auto;
     }
@@ -408,7 +412,7 @@
     .summary-item {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       white-space: nowrap;
     }
 
@@ -419,6 +423,7 @@
       display: inline-block;
     }
 
+    /* CLEAN TABLE CARD */
     .table-card {
       flex: 1;
       min-height: 0;
@@ -432,8 +437,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 5px 12px;
-      font-size: 11px;
+      padding: 6px 14px;
+      font-size: 11.5px;
       border-bottom: 1px solid var(--row-border);
       flex-shrink: 0;
     }
@@ -441,14 +446,14 @@
     .table-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
     .link-btn {
       border: none;
       background: transparent;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       padding: 2px 4px;
@@ -460,7 +465,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 5px 12px;
+      padding: 6px 14px;
       background: var(--short-bg);
       color: var(--short-text);
       font-size: 11.5px;
@@ -483,7 +488,7 @@
       width: 100%;
       table-layout: fixed;
       border-collapse: collapse;
-      font-size: 10.5px;
+      font-size: 11.5px;
     }
 
     table.stock-table thead th {
@@ -494,9 +499,9 @@
       color: var(--text-muted);
       font-weight: 700;
       text-align: left;
-      padding: 5px 4px;
+      padding: 7px 6px;
       border-bottom: 1px solid var(--row-border);
-      line-height: 1.2;
+      line-height: 1.25;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -504,7 +509,7 @@
     table.stock-table tbody tr {
       border-bottom: 1px solid var(--row-border);
       content-visibility: auto;
-      contain-intrinsic-size: 38px;
+      contain-intrinsic-size: 46px;
       transition: background-color 0.14s ease;
     }
 
@@ -517,7 +522,7 @@
     table.stock-table tbody tr.row-over  { background: var(--over-row); }
 
     table.stock-table td {
-      padding: 4px 4px;
+      padding: 6px 6px;
       vertical-align: middle;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -526,22 +531,46 @@
 
     .td-wrap {
       white-space: normal !important;
-      line-height: 1.2;
+      line-height: 1.28;
     }
 
     .sub-line {
-      font-size: 9px;
+      font-size: 10px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .id-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 2px;
+    }
+
+    .id-tag {
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--pill-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--row-border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .id-tag.has-serial {
+      color: var(--accent);
+      border-color: var(--accent-soft);
+      font-weight: 600;
     }
 
     .type-badge {
       display: inline-block;
-      padding: 2px 5px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 9px;
+      font-size: 9.5px;
       font-weight: 700;
     }
 
@@ -567,19 +596,19 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 3px;
       width: 100%;
     }
 
     .step-btn {
-      width: 18px;
-      height: 22px;
-      border-radius: 6px;
+      width: 22px;
+      height: 24px;
+      border-radius: 7px;
       border: 1px solid var(--input-border);
       background: var(--pill-bg);
       color: var(--text-main);
       font-weight: 700;
-      font-size: 12px;
+      font-size: 13px;
       cursor: pointer;
       line-height: 1;
       padding: 0;
@@ -587,8 +616,8 @@
     }
 
     .count-input {
-      width: 34px;
-      height: 22px;
+      width: 40px;
+      height: 24px;
       text-align: center;
       padding: 0 2px;
       font-weight: 700;
@@ -597,9 +626,9 @@
 
     .recon-pill {
       display: inline-block;
-      padding: 2px 5px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
     }
 
@@ -610,28 +639,28 @@
 
     .row-remark-input {
       width: 100%;
-      height: 22px;
-      padding: 0 6px;
-      font-size: 10px;
+      height: 24px;
+      padding: 0 7px;
+      font-size: 10.5px;
       border-radius: 8px;
     }
 
     .footer-total {
       display: grid;
-      grid-template-columns: 1fr 70px 84px 62px 130px;
+      grid-template-columns: 1fr 75px 96px 65px 175px;
       align-items: center;
       gap: 6px;
-      padding: 6px 12px;
+      padding: 7px 14px;
       background: var(--glass-strong);
       border-top: 1px solid var(--row-border);
       font-weight: 700;
-      font-size: 11px;
+      font-size: 11.5px;
       flex-shrink: 0;
     }
 
     .empty-state {
       text-align: center;
-      padding: 32px 14px;
+      padding: 36px 14px;
       color: var(--text-muted);
       font-size: 12px;
       line-height: 1.6;
@@ -646,10 +675,10 @@
       position: fixed;
       right: 16px;
       bottom: 16px;
-      z-index: 50;
+      z-index: 60;
       background: var(--toast-bg);
       color: var(--toast-text);
-      padding: 8px 14px;
+      padding: 9px 16px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
@@ -665,12 +694,13 @@
       transform: translateY(0);
     }
 
+    /* BARCODE & SERIAL SCANNER MODAL WITH CENTER LASER LINE */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 40;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(8px);
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(10px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -680,19 +710,92 @@
     .modal-backdrop.show { display: flex; }
 
     .modal-card {
-      width: min(440px, 100%);
-      padding: 14px;
+      width: min(460px, 100%);
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    video {
+    .scan-mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .scanner-viewport {
+      position: relative;
       width: 100%;
-      max-height: 240px;
-      border-radius: 12px;
+      height: 250px;
+      border-radius: 14px;
+      overflow: hidden;
       background: #000;
+      border: 1px solid var(--glass-border);
+    }
+
+    .scanner-viewport video {
+      width: 100%;
+      height: 100%;
       object-fit: cover;
+      display: block;
+    }
+
+    .scanner-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scanner-frame {
+      position: relative;
+      width: 84%;
+      height: 110px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* CENTER HORIZONTAL SCANNER LINE */
+    .scanner-center-line {
+      width: 94%;
+      height: 2.5px;
+      background: linear-gradient(90deg, transparent 0%, #ef4444 12%, #ff2d55 50%, #ef4444 88%, transparent 100%);
+      box-shadow: 0 0 10px #ef4444, 0 0 20px rgba(239, 68, 68, 0.8);
+      border-radius: 999px;
+      animation: laserPulse 1.4s ease-in-out infinite;
+    }
+
+    .scanner-viewport.scan-hit .scanner-center-line {
+      background: linear-gradient(90deg, transparent 0%, #10b981 12%, #34d399 50%, #10b981 88%, transparent 100%);
+      box-shadow: 0 0 14px #10b981, 0 0 26px rgba(16, 185, 129, 0.95);
+    }
+
+    .scanner-viewport.scan-hit .scanner-frame {
+      border-color: #10b981;
+    }
+
+    @keyframes laserPulse {
+      0%, 100% { opacity: 0.72; transform: scaleX(0.97); }
+      50%      { opacity: 1; transform: scaleX(1); }
+    }
+
+    .scan-last-badge {
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--pill-bg);
+      border: 1px solid var(--row-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
   </style>
 </head>
@@ -721,7 +824,7 @@
       <div id="panelScan" class="panel glass">
         <div class="panel-head">
           <span class="panel-title">1. Scan &amp; Filter</span>
-          <span class="chip">Instant O(1) Lookup</span>
+          <span class="chip">Barcode + Serial Auto-Detect</span>
         </div>
         <div class="filter-line">
           <div class="seg-group" role="group" aria-label="Stock Type">
@@ -737,12 +840,12 @@
             <option value="UNCOUNTED">မကောက်ရသေး</option>
           </select>
           <div class="search-wrap">
-            <input id="barcodeInput" type="text" class="search-input" placeholder="Scan Barcode / Code (+1) or Search..." onkeydown="onSearchKeyDown(event)" oninput="onSearchInput()" />
+            <input id="barcodeInput" type="text" class="search-input" placeholder="Scan Barcode / Serial / Code (+1) or Search..." onkeydown="onSearchKeyDown(event)" oninput="onSearchInput()" />
             <button type="button" class="clear-x" onclick="clearSearch()" title="Clear">×</button>
           </div>
-          <button type="button" class="btn btn-ghost" onclick="openCamModal()">Cam</button>
+          <button type="button" class="btn btn-sync" onclick="openCamModal()">Scan Cam</button>
         </div>
-        <div class="hint-text">Type to filter, or scan / press <strong>Enter</strong> to add <strong>+1 Count</strong>.</div>
+        <div class="hint-text">Barcode နှင့် Serial No. ကို အလိုအလျောက် ခွဲခြားဖတ်ပေးပြီး <strong>Enter</strong> နှိပ်ပါက <strong>+1 Count</strong> ပေါင်းပေးပါမည်။</div>
       </div>
 
       <div id="panelImport" class="panel glass">
@@ -765,25 +868,25 @@
     </section>
 
     <section class="summary-strip glass">
-      <div class="summary-item">SKUs: <strong id="sumSkus">0</strong></div>
-      <div class="summary-item">System: <strong id="sumSys">0</strong></div>
-      <div class="summary-item">Counted: <strong id="sumCnt">0</strong></div>
-      <div class="summary-item"><span class="dot" style="background:#10b981"></span> ကိုက်: <strong id="sumMatch">0</strong></div>
-      <div class="summary-item"><span class="dot" style="background:#ef4444"></span> အလို: <strong id="sumShort">0</strong></div>
-      <div class="summary-item"><span class="dot" style="background:#3b82f6"></span> အပို: <strong id="sumOver">0</strong></div>
+      <div class="summary-item">Total SKUs: <strong id="sumSkus">0</strong></div>
+      <div class="summary-item">System Stock: <strong id="sumSys">0</strong></div>
+      <div class="summary-item">Counted Qty: <strong id="sumCnt">0</strong></div>
+      <div class="summary-item"><span class="dot" style="background:#10b981"></span> စာရင်းကိုက် (Matched): <strong id="sumMatch">0</strong></div>
+      <div class="summary-item"><span class="dot" style="background:#ef4444"></span> အလို (Short): <strong id="sumShort">0</strong></div>
+      <div class="summary-item"><span class="dot" style="background:#3b82f6"></span> အပို (Over): <strong id="sumOver">0</strong></div>
     </section>
 
     <section class="table-card glass">
       <div class="table-toolbar">
         <div>
-          Showing <strong id="shownCount">0</strong>/<strong id="totalFilteredCount">0</strong>
-          <span style="color:var(--text-muted); margin:0 5px;">|</span>
-          <strong id="activeFilterLabel">All (SOH &amp; Holding)</strong>
+          Showing <strong id="shownCount">0</strong> of <strong id="totalFilteredCount">0</strong> products
+          <span style="color:var(--text-muted); margin:0 6px;">|</span>
+          Filter: <strong id="activeFilterLabel">All Types (SOH &amp; Holding)</strong>
         </div>
         <div class="table-actions">
-          <button type="button" class="link-btn" style="color:var(--accent)" onclick="downloadCsv()">CSV</button>
-          <button type="button" class="link-btn" style="color:#d97706" onclick="requestConfirm('RESET_COUNTS')">Reset</button>
-          <button type="button" class="link-btn" style="color:#dc2626" onclick="requestConfirm('CLEAR_ALL')">Clear</button>
+          <button type="button" class="link-btn" style="color:var(--accent)" onclick="downloadCsv()">Download CSV</button>
+          <button type="button" class="link-btn" style="color:#d97706" onclick="requestConfirm('RESET_COUNTS')">Reset Counts</button>
+          <button type="button" class="link-btn" style="color:#dc2626" onclick="requestConfirm('CLEAR_ALL')">Clear All Data</button>
         </div>
       </div>
 
@@ -798,33 +901,29 @@
       <div id="tableScroll" class="table-scroll" onscroll="onTableScroll()">
         <table class="stock-table">
           <colgroup>
-            <col style="width:3.5%;" />
-            <col style="width:6%;" />
+            <col style="width:4%;" />
+            <col style="width:6.5%;" />
+            <col style="width:15%;" />
+            <col style="width:14%;" />
+            <col style="width:23.5%;" />
+            <col style="width:7%;" />
             <col style="width:9.5%;" />
-            <col style="width:6.5%;" />
-            <col style="width:6%;" />
-            <col style="width:13%;" />
-            <col style="width:18.5%;" />
-            <col style="width:6.5%;" />
-            <col style="width:8.5%;" />
-            <col style="width:5%;" />
-            <col style="width:8%;" />
-            <col style="width:9%;" />
+            <col style="width:5.5%;" />
+            <col style="width:7.5%;" />
+            <col style="width:7.5%;" />
           </colgroup>
           <thead>
             <tr>
-              <th style="padding-left:6px;">#</th>
+              <th style="padding-left:8px;">#</th>
               <th>Type</th>
-              <th>Product Code</th>
-              <th>Barcode</th>
-              <th>Serial No.</th>
+              <th>Code &amp; Barcode / Serial</th>
               <th>Category</th>
               <th>Product Name &amp; Options</th>
-              <th style="text-align:right;">System<br><span style="font-weight:400;font-size:8.5px;">(ရှိရမည်)</span></th>
-              <th style="text-align:center;">Count<br><span style="font-weight:400;font-size:8.5px;color:var(--accent);">(ကောက်ရ)</span></th>
-              <th style="text-align:right;">Var<br><span style="font-weight:400;font-size:8.5px;">(အလို/ပို)</span></th>
-              <th>Status<br><span style="font-weight:400;font-size:8.5px;">(ကိုက်/မကိုက်)</span></th>
-              <th>Remark<br><span style="font-weight:400;font-size:8.5px;">(မှတ်ချက်)</span></th>
+              <th style="text-align:right;">System<br><span style="font-weight:400;font-size:9px;">(ရှိရမည်)</span></th>
+              <th style="text-align:center;">Count<br><span style="font-weight:400;font-size:9px;color:var(--accent);">(ကောက်ရ)</span></th>
+              <th style="text-align:right;">Var<br><span style="font-weight:400;font-size:9px;">(အလို/ပို)</span></th>
+              <th>Status<br><span style="font-weight:400;font-size:9px;">(ကိုက်/မကိုက်)</span></th>
+              <th>Remark<br><span style="font-weight:400;font-size:9px;">(မှတ်ချက်)</span></th>
             </tr>
           </thead>
           <tbody id="stockTbody"></tbody>
@@ -840,7 +939,7 @@
       </div>
 
       <div class="footer-total">
-        <div>TOTAL:</div>
+        <div>TOTAL (စုစုပေါင်း):</div>
         <div class="num-right" id="totSys">0</div>
         <div class="num-right" id="totCnt">0</div>
         <div class="num-right" id="totVar">0</div>
@@ -849,15 +948,36 @@
     </section>
   </div>
 
+  <!-- CAMERA BARCODE & SERIAL SCANNER MODAL -->
   <div id="camModal" class="modal-backdrop">
     <div class="modal-card glass">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong style="font-size:13px;">Camera Barcode Scanner</strong>
-        <button type="button" class="btn btn-ghost" style="padding:3px 9px;" onclick="closeCamModal()">Close</button>
+      <div class="scan-mode-row">
+        <strong style="font-size:13.5px;">Barcode &amp; Serial Scanner</strong>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div class="seg-group" role="group" aria-label="Scan Type">
+            <button type="button" class="seg-btn active" data-scan-mode="AUTO" onclick="setScanMode('AUTO')">Auto</button>
+            <button type="button" class="seg-btn" data-scan-mode="BARCODE" onclick="setScanMode('BARCODE')">Barcode</button>
+            <button type="button" class="seg-btn" data-scan-mode="SERIAL" onclick="setScanMode('SERIAL')">Serial</button>
+          </div>
+          <button type="button" class="btn btn-ghost" style="padding:3px 9px;" onclick="closeCamModal()">Close</button>
+        </div>
       </div>
-      <video id="camVideo" playsinline autoplay muted></video>
-      <div id="camHint" class="hint-text">Point camera at barcode/QR or type code below and press Enter.</div>
-      <input id="camManualInput" type="text" class="search-input" placeholder="Enter scanned code..." onkeydown="if(event.key==='Enter'){handleScanSubmit(this.value);this.value='';}" />
+
+      <div id="scannerViewport" class="scanner-viewport">
+        <video id="camVideo" playsinline autoplay muted></video>
+        <div class="scanner-overlay">
+          <div class="scanner-frame">
+            <div class="scanner-center-line"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scan-last-badge">
+        <span style="color:var(--text-muted);">Last Scan:</span>
+        <strong id="lastScanInfo">အလယ်မျဉ်းကြောင်းပေါ် Barcode / Serial ချိန်ပါ</strong>
+      </div>
+
+      <input id="camManualInput" type="text" class="search-input" placeholder="Manual scan / type Barcode or Serial and press Enter..." onkeydown="if(event.key==='Enter'){processScannedCode(this.value, true);this.value='';}" />
     </div>
   </div>
 
@@ -866,7 +986,7 @@
   <script>
     const FIREBASE_DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const FIREBASE_NODE = "hha_stock_count/current_session.json";
-    const LOCAL_STATE_KEY = "hha_stock_count_state_v5";
+    const LOCAL_STATE_KEY = "hha_stock_count_state_v6";
     const THEME_STORAGE_KEY = "hha_stock_theme_mode";
     const BATCH_SIZE = 120;
 
@@ -877,17 +997,24 @@
       statusFilter: "ALL",
       searchQuery: "",
       renderedCount: BATCH_SIZE,
-      pendingConfirm: null
+      pendingConfirm: null,
+      scanMode: "AUTO" // "AUTO" | "BARCODE" | "SERIAL"
     };
 
     let filteredItems = [];
-    let codeLookup = new Map();
+    let barcodeLookup = new Map();
+    let serialLookup = new Map();
+    let scannedSerialSet = new Set();
     let searchTimer = null;
     let pushTimer = null;
     let isPushing = false;
     let pendingPushAgain = false;
+
     let camStream = null;
     let camRafId = null;
+    let zxingReader = null;
+    let lastDecodedValue = "";
+    let lastDecodedTime = 0;
 
     const systemMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -918,12 +1045,19 @@
       if (getSavedThemeMode() === "auto") applyThemeMode("auto");
     });
 
+    function setScanMode(mode) {
+      state.scanMode = mode;
+      document.querySelectorAll("[data-scan-mode]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.scanMode === mode);
+      });
+    }
+
     function showToast(message) {
       const toast = document.getElementById("toast");
       toast.textContent = message;
       toast.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toast.classList.remove("show"), 2500);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 2600);
     }
 
     function setSyncStatus(online, label) {
@@ -939,6 +1073,41 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function normalizeScanKey(val) {
+      return String(val || "").trim().toLowerCase();
+    }
+
+    function isIgnoredToken(val) {
+      const low = normalizeScanKey(val);
+      return !low || low === "fifo" || low === "-" || low === "n/a" || low === "none";
+    }
+
+    function rebuildLookup() {
+      barcodeLookup.clear();
+      serialLookup.clear();
+      scannedSerialSet.clear();
+
+      for (const item of state.items) {
+        if (Array.isArray(item.scannedSerials)) {
+          item.scannedSerials.forEach((s) => scannedSerialSet.add(normalizeScanKey(s)));
+        }
+
+        const serialVal = normalizeScanKey(item.serial);
+        if (!isIgnoredToken(serialVal) && !serialLookup.has(serialVal)) {
+          serialLookup.set(serialVal, item);
+        }
+
+        const bKeys = [item.barcode, item.code]
+          .map(normalizeScanKey)
+          .filter((v) => !isIgnoredToken(v));
+        for (const k of bKeys) {
+          if (!barcodeLookup.has(k)) {
+            barcodeLookup.set(k, item);
+          }
+        }
+      }
     }
 
     function getItemStatus(item) {
@@ -982,18 +1151,6 @@
         varText: "—",
         reconHtml: `<span class="recon-pill recon-none">မကောက်ရသေး</span>`
       };
-    }
-
-    function rebuildLookup() {
-      codeLookup.clear();
-      for (const item of state.items) {
-        const keys = [item.barcode, item.code, item.serial]
-          .map((v) => String(v || "").trim().toLowerCase())
-          .filter((v) => v && v !== "fifo" && v !== "-");
-        for (const k of keys) {
-          if (!codeLookup.has(k)) codeLookup.set(k, item);
-        }
-      }
     }
 
     function persistLocalState() {
@@ -1116,11 +1273,11 @@
 
     function setStockType(type) {
       state.stockType = type;
-      document.querySelectorAll(".seg-btn").forEach((btn) => {
+      document.querySelectorAll("[data-type]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.type === type);
       });
       const labelMap = {
-        ALL: "All (SOH & Holding)",
+        ALL: "All Types (SOH & Holding)",
         SOH: "SOH Only",
         HOLDING: "Holding Only"
       };
@@ -1152,10 +1309,10 @@
         event.preventDefault();
         const raw = document.getElementById("barcodeInput").value.trim();
         if (!raw) return;
-        const matched = codeLookup.get(raw.toLowerCase());
-        if (matched) {
-          adjustCount(matched.id, Number(matched.count || 0) + 1);
-          showToast(`+1 Count: ${matched.code || matched.name}`);
+        const handled = processScannedCode(raw, false);
+        if (handled) {
+          document.getElementById("barcodeInput").value = "";
+          state.searchQuery = "";
         } else {
           state.searchQuery = raw.toLowerCase();
           refreshView(true);
@@ -1229,13 +1386,21 @@
       const typeClass = typeUpper === "HOLDING" ? "type-holding" : "type-soh";
       const remarkVal = escapeHtml(item.remark || "");
 
+      const bText = item.barcode && !isIgnoredToken(item.barcode) ? `BC: ${escapeHtml(item.barcode)}` : "BC: FIFO";
+      const hasSn = item.serial && !isIgnoredToken(item.serial);
+      const sText = hasSn ? `SN: ${escapeHtml(item.serial)}` : "SN: FIFO";
+
       return `
         <tr id="row-${item.id}" class="${rowClass}">
-          <td style="padding-left:6px;">${index + 1}</td>
+          <td style="padding-left:8px;">${index + 1}</td>
           <td><span class="type-badge ${typeClass}">${escapeHtml(typeUpper)}</span></td>
-          <td style="font-weight:700;">${escapeHtml(item.code)}</td>
-          <td>${escapeHtml(item.barcode || "FIFO")}</td>
-          <td>${escapeHtml(item.serial || "FIFO")}</td>
+          <td class="td-wrap">
+            <div style="font-weight:700;">${escapeHtml(item.code)}</div>
+            <div class="id-tags">
+              <span class="id-tag">${bText}</span>
+              <span class="id-tag ${hasSn ? "has-serial" : ""}">${sText}</span>
+            </div>
+          </td>
           <td class="td-wrap">${escapeHtml(item.category)}</td>
           <td class="td-wrap">
             <div style="font-weight:600;">${escapeHtml(item.name)}</div>
@@ -1384,8 +1549,10 @@
         for (const item of state.items) {
           item.count = 0;
           item.remark = "";
+          item.scannedSerials = [];
           item._touched = false;
         }
+        scannedSerialSet.clear();
         persistLocalState();
         refreshView(true);
         scheduleFirebasePush();
@@ -1393,13 +1560,85 @@
       } else if (action === "CLEAR_ALL") {
         state.items = [];
         state.fileName = "";
-        codeLookup.clear();
+        barcodeLookup.clear();
+        serialLookup.clear();
+        scannedSerialSet.clear();
         document.getElementById("fileMetaText").textContent = "No file loaded";
         persistLocalState();
         refreshView(true);
         scheduleFirebasePush();
         showToast("Data အားလုံး ရှင်းလင်းပြီးပါပြီ။");
       }
+    }
+
+    /* SMART SERIAL vs BARCODE SEPARATION & MATCHING */
+    function processScannedCode(rawCode, fromCamera = false) {
+      const clean = String(rawCode || "").trim();
+      if (!clean) return false;
+
+      const low = clean.toLowerCase();
+      // Handle Apple box serials prefixed with 'S' (e.g., S1234567890 -> 1234567890)
+      const strippedS = low.startsWith("s") && low.length > 8 ? low.slice(1) : low;
+
+      let matchedItem = null;
+      let matchKind = ""; // "SERIAL" | "BARCODE"
+
+      if (state.scanMode === "SERIAL") {
+        matchedItem = serialLookup.get(low) || serialLookup.get(strippedS);
+        if (matchedItem) matchKind = "SERIAL";
+      } else if (state.scanMode === "BARCODE") {
+        matchedItem = barcodeLookup.get(low);
+        if (matchedItem) matchKind = "BARCODE";
+      } else {
+        // AUTO mode: prioritize exact Serial match first, then Barcode/Code
+        if (serialLookup.has(low) || serialLookup.has(strippedS)) {
+          matchedItem = serialLookup.get(low) || serialLookup.get(strippedS);
+          matchKind = "SERIAL";
+        } else if (barcodeLookup.has(low)) {
+          matchedItem = barcodeLookup.get(low);
+          matchKind = "BARCODE";
+        }
+      }
+
+      if (!matchedItem) {
+        if (fromCamera) {
+          document.getElementById("lastScanInfo").textContent = `Not found (${state.scanMode}): ${clean}`;
+          showToast(`မတွေ့ပါ: ${clean}`);
+        }
+        return false;
+      }
+
+      if (matchKind === "SERIAL") {
+        const snKey = normalizeScanKey(matchedItem.serial || clean);
+        if (scannedSerialSet.has(snKey)) {
+          const warnMsg = `⚠️ Serial ဖတ်ပြီးသား: ${matchedItem.serial} (${matchedItem.code})`;
+          document.getElementById("lastScanInfo").textContent = warnMsg;
+          showToast(warnMsg);
+          flashScannerHit();
+          return true;
+        }
+        scannedSerialSet.add(snKey);
+        if (!Array.isArray(matchedItem.scannedSerials)) matchedItem.scannedSerials = [];
+        matchedItem.scannedSerials.push(matchedItem.serial || clean);
+      }
+
+      adjustCount(matchedItem.id, Number(matchedItem.count || 0) + 1);
+      const label = matchKind === "SERIAL"
+        ? `✅ Serial +1: ${matchedItem.serial} (${matchedItem.code})`
+        : `✅ Barcode +1: ${matchedItem.code} — ${matchedItem.name}`;
+
+      document.getElementById("lastScanInfo").textContent = label;
+      showToast(label);
+      flashScannerHit();
+      return true;
+    }
+
+    function flashScannerHit() {
+      const vp = document.getElementById("scannerViewport");
+      if (!vp) return;
+      vp.classList.add("scan-hit");
+      clearTimeout(flashScannerHit._t);
+      flashScannerHit._t = setTimeout(() => vp.classList.remove("scan-hit"), 450);
     }
 
     function parsePivotGridSheet(worksheet) {
@@ -1507,6 +1746,7 @@
               systemStock: sohQty,
               count: 0,
               remark: "",
+              scannedSerials: [],
               _touched: false
             });
           }
@@ -1523,6 +1763,7 @@
               systemStock: holdQty,
               count: 0,
               remark: "",
+              scannedSerials: [],
               _touched: false
             });
           }
@@ -1542,6 +1783,7 @@
             systemStock: qty,
             count: 0,
             remark: "",
+            scannedSerials: [],
             _touched: false
           });
         }
@@ -1616,35 +1858,57 @@
       URL.revokeObjectURL(url);
     }
 
+    function onCameraDecoded(rawValue) {
+      const now = Date.now();
+      if (rawValue === lastDecodedValue && now - lastDecodedTime < 1400) {
+        return; // Prevent rapid double-triggers on the same barcode
+      }
+      lastDecodedValue = rawValue;
+      lastDecodedTime = now;
+      processScannedCode(rawValue, true);
+    }
+
     async function openCamModal() {
       const modal = document.getElementById("camModal");
       const video = document.getElementById("camVideo");
       modal.classList.add("show");
+      document.getElementById("lastScanInfo").textContent = "အလယ်မျဉ်းကြောင်းပေါ် Barcode / Serial ချိန်ပါ";
 
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           camStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment" }
+            video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
           });
           video.srcObject = camStream;
+          await video.play();
+
           if ("BarcodeDetector" in window) {
             const detector = new BarcodeDetector({
-              formats: ["ean_13", "ean_8", "code_128", "code_39", "qr_code", "upc_a", "upc_e"]
+              formats: ["ean_13", "ean_8", "code_128", "code_39", "code_93", "qr_code", "upc_a", "upc_e", "itf", "data_matrix"]
             });
             const scanLoop = async () => {
               if (!modal.classList.contains("show")) return;
               try {
-                const barcodes = await detector.detect(video);
-                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                  handleScanSubmit(barcodes[0].rawValue);
+                if (video.readyState >= 2) {
+                  const barcodes = await detector.detect(video);
+                  if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                    onCameraDecoded(barcodes[0].rawValue);
+                  }
                 }
               } catch (_) {}
               camRafId = requestAnimationFrame(scanLoop);
             };
             camRafId = requestAnimationFrame(scanLoop);
+          } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+            zxingReader = new window.ZXing.BrowserMultiFormatReader();
+            zxingReader.decodeFromVideoElement(video, (result) => {
+              if (result && result.getText()) {
+                onCameraDecoded(result.getText());
+              }
+            });
           }
         } catch (_) {
-          document.getElementById("camHint").textContent = "Camera access unavailable; type or scan code below.";
+          document.getElementById("lastScanInfo").textContent = "Camera access unavailable; type code below.";
         }
       }
     }
@@ -1653,26 +1917,14 @@
       document.getElementById("camModal").classList.remove("show");
       if (camRafId) cancelAnimationFrame(camRafId);
       camRafId = null;
+      if (zxingReader) {
+        try { zxingReader.reset(); } catch (_) {}
+        zxingReader = null;
+      }
       if (camStream) {
         camStream.getTracks().forEach((t) => t.stop());
         camStream = null;
       }
-    }
-
-    function handleScanSubmit(code) {
-      const clean = String(code || "").trim();
-      if (!clean) return;
-      const matched = codeLookup.get(clean.toLowerCase());
-      if (matched) {
-        adjustCount(matched.id, Number(matched.count || 0) + 1);
-        showToast(`Scanned +1: ${matched.code || matched.name}`);
-      } else {
-        document.getElementById("barcodeInput").value = clean;
-        state.searchQuery = clean.toLowerCase();
-        refreshView(true);
-        showToast(`Filtered by: ${clean}`);
-      }
-      closeCamModal();
     }
 
     applyThemeMode();
