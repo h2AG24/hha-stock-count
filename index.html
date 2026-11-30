@@ -5,57 +5,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>HHA Stock Count</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f1f5f9;
-      --surface: rgba(255, 255, 255, 0.84);
-      --surface-solid: #ffffff;
-      --border: rgba(15, 23, 42, 0.1);
+      --bg-1: #dbeafe;
+      --bg-2: #f4f7fb;
+      --bg-3: #e0e7ff;
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-solid: rgba(255, 255, 255, 0.95);
+      --border: rgba(15, 23, 42, 0.09);
       --text: #0f172a;
       --muted: #64748b;
-      --accent: #2563eb;
+      --accent: #007aff;
+      --row-hover: rgba(0, 122, 255, 0.04);
       --ok-bg: rgba(16, 185, 129, 0.14);
       --ok-text: #047857;
       --short-bg: rgba(239, 68, 68, 0.14);
       --short-text: #b91c1c;
       --over-bg: rgba(59, 130, 246, 0.14);
       --over-text: #1d4ed8;
+      --pill-bg: rgba(148, 163, 184, 0.15);
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #0b1120;
-        --surface: rgba(15, 23, 42, 0.82);
-        --surface-solid: #111827;
+        --bg-1: #172554;
+        --bg-2: #0a0f1c;
+        --bg-3: #1e1b4b;
+        --glass: rgba(17, 24, 39, 0.78);
+        --glass-solid: rgba(20, 29, 47, 0.95);
         --border: rgba(255, 255, 255, 0.1);
         --text: #f8fafc;
         --muted: #94a3b8;
         --accent: #38bdf8;
+        --row-hover: rgba(56, 189, 248, 0.06);
         --ok-bg: rgba(16, 185, 129, 0.2);
         --ok-text: #6ee7b7;
         --short-bg: rgba(239, 68, 68, 0.2);
         --short-text: #fca5a5;
         --over-bg: rgba(59, 130, 246, 0.2);
         --over-text: #93c5fd;
+        --pill-bg: rgba(148, 163, 184, 0.14);
       }
     }
 
     :root[data-theme="dark"] {
-      --bg: #0b1120;
-      --surface: rgba(15, 23, 42, 0.82);
-      --surface-solid: #111827;
+      --bg-1: #172554;
+      --bg-2: #0a0f1c;
+      --bg-3: #1e1b4b;
+      --glass: rgba(17, 24, 39, 0.78);
+      --glass-solid: rgba(20, 29, 47, 0.95);
       --border: rgba(255, 255, 255, 0.1);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --row-hover: rgba(56, 189, 248, 0.06);
       --ok-bg: rgba(16, 185, 129, 0.2);
       --ok-text: #6ee7b7;
       --short-bg: rgba(239, 68, 68, 0.2);
       --short-text: #fca5a5;
       --over-bg: rgba(59, 130, 246, 0.2);
       --over-text: #93c5fd;
+      --pill-bg: rgba(148, 163, 184, 0.14);
     }
 
     * { box-sizing: border-box; }
@@ -66,9 +77,12 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, var(--bg-1) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, var(--bg-3) 0%, transparent 48%),
+        var(--bg-2);
     }
 
     .app {
@@ -81,12 +95,13 @@
       overflow: hidden;
     }
 
-    .card {
-      background: var(--surface);
+    .glass {
+      background: var(--glass);
       border: 1px solid var(--border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-radius: 14px;
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
     }
 
     .header {
@@ -94,24 +109,24 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 6px 12px;
+      padding: 7px 14px;
       flex-shrink: 0;
     }
 
-    .title-wrap {
+    .brand {
       display: flex;
       align-items: center;
       gap: 8px;
       min-width: 0;
     }
 
-    .title {
+    .brand-title {
       font-size: 14px;
       font-weight: 700;
       white-space: nowrap;
     }
 
-    .sub {
+    .brand-sub {
       font-size: 11.5px;
       color: var(--muted);
       white-space: nowrap;
@@ -119,7 +134,7 @@
       text-overflow: ellipsis;
     }
 
-    .header-actions {
+    .header-right {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -128,7 +143,7 @@
 
     .seg {
       display: inline-flex;
-      background: rgba(148, 163, 184, 0.16);
+      background: var(--pill-bg);
       border-radius: 999px;
       padding: 2px;
     }
@@ -139,26 +154,26 @@
       color: var(--muted);
       font-size: 11px;
       font-weight: 600;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       cursor: pointer;
     }
 
     .seg button.active {
-      background: var(--surface-solid);
+      background: var(--glass-solid);
       color: var(--text);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
     }
 
-    .status-badge {
+    .status {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       font-size: 11px;
       font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.16);
+      background: var(--pill-bg);
       white-space: nowrap;
     }
 
@@ -169,26 +184,36 @@
       background: #ef4444;
     }
 
-    .status-badge.online .dot {
-      background: #10b981;
-    }
+    .status.online .dot { background: #10b981; }
 
-    .toolbar-grid {
+    .split-controls {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.6fr 1fr;
       gap: 8px;
       flex-shrink: 0;
     }
 
-    .box {
-      padding: 8px 12px;
+    .pane {
+      padding: 9px 12px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
     }
 
-    .row-line {
+    .pane-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pane-label {
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .pane-row {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -196,16 +221,32 @@
     }
 
     select, input[type="text"], input[type="number"] {
-      background: var(--surface-solid);
+      background: var(--glass-solid);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 11.5px;
       outline: none;
     }
 
-    select { padding: 4px 8px; }
-    input[type="text"] { padding: 5px 8px; }
+    select { padding: 5px 8px; }
+    input[type="text"] { padding: 5px 10px; }
+
+    .cat-select {
+      max-width: 155px;
+      min-width: 110px;
+    }
+
+    .code-input {
+      flex: 1;
+      min-width: 100px;
+      border-color: rgba(0, 122, 255, 0.35) !important;
+    }
+
+    .saveto-input {
+      flex: 1;
+      min-width: 90px;
+    }
 
     .btn {
       border: 1px solid var(--border);
@@ -220,20 +261,21 @@
 
     .btn-green { background: #10b981; color: #fff; border-color: transparent; }
     .btn-blue  { background: var(--accent); color: #fff; border-color: transparent; }
-    .btn-light { background: rgba(148, 163, 184, 0.16); color: var(--text); }
+    .btn-amber { background: #f59e0b; color: #fff; border-color: transparent; }
+    .btn-ghost { background: var(--pill-bg); color: var(--text); }
 
-    .stats-bar {
+    .summary {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 6px 12px;
+      gap: 12px;
+      padding: 6px 14px;
       font-size: 11.5px;
       flex-shrink: 0;
       overflow-x: auto;
     }
 
-    .table-wrap {
+    .table-card {
       flex: 1;
       min-height: 0;
       display: flex;
@@ -241,18 +283,18 @@
       overflow: hidden;
     }
 
-    .table-top {
+    .table-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 12px;
+      padding: 6px 14px;
       font-size: 11.5px;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
 
-    .scroll-area {
+    .scroll {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
@@ -270,7 +312,7 @@
       position: sticky;
       top: 0;
       z-index: 2;
-      background: var(--surface-solid);
+      background: var(--glass-solid);
       color: var(--muted);
       font-weight: 700;
       text-align: left;
@@ -284,9 +326,10 @@
       border-bottom: 1px solid var(--border);
       content-visibility: auto;
       contain-intrinsic-size: 40px;
+      transition: background-color 0.14s ease;
     }
 
-    tbody tr:hover { background: rgba(59, 130, 246, 0.05); }
+    tbody tr:hover { background: var(--row-hover); }
     tbody tr.row-match { background: var(--ok-bg); }
     tbody tr.row-short { background: var(--short-bg); }
     tbody tr.row-over  { background: var(--over-bg); }
@@ -305,7 +348,7 @@
 
     .badge {
       display: inline-block;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
       font-size: 10px;
       font-weight: 700;
@@ -315,12 +358,12 @@
     .b-hold { background: rgba(245, 158, 11, 0.18); color: #b45309; }
     :root[data-theme="dark"] .b-hold { color: #fcd34d; }
 
-    .b-none  { background: rgba(148, 163, 184, 0.18); color: var(--muted); }
+    .b-none  { background: var(--pill-bg); color: var(--muted); }
     .b-match { background: var(--ok-bg); color: var(--ok-text); }
     .b-short { background: var(--short-bg); color: var(--short-text); }
     .b-over  { background: var(--over-bg); color: var(--over-text); }
 
-    .cnt-ctrl {
+    .cnt-box {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -328,19 +371,19 @@
       width: 100%;
     }
 
-    .cnt-btn {
+    .step {
       width: 22px;
       height: 24px;
-      border-radius: 6px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      background: var(--surface-solid);
+      background: var(--glass-solid);
       color: var(--text);
       font-weight: 700;
       cursor: pointer;
       padding: 0;
     }
 
-    .cnt-in {
+    .cnt-input {
       width: 38px;
       height: 24px;
       text-align: center;
@@ -348,10 +391,10 @@
       font-weight: 700;
     }
 
-    .rem-in {
+    .rem-input {
       width: 100%;
       height: 24px;
-      padding: 0 6px;
+      padding: 0 7px;
       font-size: 11px;
     }
 
@@ -360,8 +403,8 @@
       grid-template-columns: 1fr 75px 95px 65px 150px;
       align-items: center;
       gap: 6px;
-      padding: 7px 12px;
-      background: var(--surface-solid);
+      padding: 7px 14px;
+      background: var(--glass-solid);
       border-top: 1px solid var(--border);
       font-size: 11.5px;
       font-weight: 700;
@@ -375,10 +418,52 @@
       font-size: 12px;
     }
 
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal.show { display: flex; }
+
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: 80dvh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--glass-solid);
+      border: 1px solid var(--border);
+    }
+
     .toast {
       position: fixed;
-      right: 14px;
-      bottom: 14px;
+      right: 16px;
+      bottom: 16px;
       z-index: 60;
       background: #0f172a;
       color: #fff;
@@ -392,98 +477,46 @@
     }
 
     .toast.show { opacity: 1; }
-
-    .modal {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .modal.show { display: flex; }
-
-    .modal-box {
-      width: min(460px, 100%);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .cam-box {
-      position: relative;
-      width: 100%;
-      height: 250px;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #000;
-    }
-
-    #qrReader, #qrReader video {
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: cover !important;
-    }
-
-    #qr-shaded-region { display: none !important; }
-
-    .laser-wrap {
-      position: absolute;
-      inset: 0;
-      z-index: 5;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .laser-line {
-      width: 88%;
-      height: 2.5px;
-      background: #ef4444;
-      box-shadow: 0 0 10px #ef4444;
-      border-radius: 999px;
-    }
-
-    .cam-box.hit .laser-line {
-      background: #10b981;
-      box-shadow: 0 0 14px #10b981;
-    }
   </style>
 </head>
 <body>
   <div class="app">
-    <header class="header card">
-      <div class="title-wrap">
-        <span class="title">HHA Stock Count</span>
-        <span class="sub">Stock Count &amp; Reconciliation</span>
+    <header class="header glass">
+      <div class="brand">
+        <span class="brand-title">HHA Stock Count</span>
+        <span class="brand-sub">Stock Count &amp; Reconciliation</span>
       </div>
-      <div class="header-actions">
+      <div class="header-right">
+        <button type="button" class="btn btn-ghost" onclick="openHistoryModal()">
+          History (<span id="historyCountBadge">0</span>)
+        </button>
         <div class="seg">
           <button type="button" class="active" data-theme="auto" onclick="setTheme('auto')">Auto</button>
           <button type="button" class="theme" data-theme="light" onclick="setTheme('light')">Light</button>
           <button type="button" class="theme" data-theme="dark" onclick="setTheme('dark')">Dark</button>
         </div>
-        <div id="statusBadge" class="status-badge">
+        <div id="statusBadge" class="status">
           <span class="dot"></span>
           <span id="statusText">Offline</span>
         </div>
       </div>
     </header>
 
-    <section class="toolbar-grid">
-      <div class="box card">
-        <div class="row-line">
+    <section class="split-controls">
+      <div class="pane glass">
+        <div class="pane-top">
+          <span class="pane-label">Code / Category &amp; Filter</span>
+          <span class="muted">Enter = +1 Count</span>
+        </div>
+        <div class="pane-row">
           <div class="seg">
             <button type="button" class="active" data-type="ALL" onclick="setType('ALL')">All</button>
-            <button type="button" class="active" style="display:none"></button>
             <button type="button" data-type="SOH" onclick="setType('SOH')">SOH</button>
             <button type="button" data-type="HOLDING" onclick="setType('HOLDING')">Holding</button>
           </div>
+          <select id="categoryFilter" class="cat-select" onchange="onCategoryChange()" title="Category အလိုက် stock ကောက်ရန်">
+            <option value="ALL">All Categories</option>
+          </select>
           <select id="statusFilter" onchange="onFilterChange()">
             <option value="ALL">All Status</option>
             <option value="MATCHED">ကိုက် (Matched)</option>
@@ -491,22 +524,26 @@
             <option value="OVER">အပို (Over)</option>
             <option value="UNCOUNTED">မကောက်ရသေး</option>
           </select>
-          <input id="searchInput" type="text" style="flex:1; min-width:90px;" placeholder="Barcode / Serial / Code (+1 or filter)..." onkeydown="onSearchKey(event)" oninput="onSearchInput()" />
-          <button type="button" class="btn btn-blue" onclick="openCam()">Scan</button>
+          <input id="searchInput" type="text" class="code-input" placeholder="Code / Barcode / Serial ရိုက်ပြီး Enter (+1)..." onkeydown="onSearchKey(event)" oninput="onSearchInput()" />
+          <button type="button" class="btn btn-blue" id="syncBtn" onclick="syncNow()">Sync</button>
         </div>
       </div>
 
-      <div class="box card">
-        <div class="row-line">
+      <div class="pane glass">
+        <div class="pane-top">
+          <span class="pane-label">Excel &amp; Save To</span>
+          <span id="fileInfo" class="muted" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">No file</span>
+        </div>
+        <div class="pane-row">
           <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" hidden onchange="onUploadExcel(event)" />
           <button type="button" class="btn btn-green" onclick="document.getElementById('excelInput').click()">Upload Excel</button>
-          <button type="button" class="btn btn-blue" id="syncBtn" onclick="syncNow()">Sync</button>
-          <span id="fileInfo" class="muted" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">No file</span>
+          <input id="saveToInput" type="text" class="saveto-input" placeholder="Save To (နာမည်/မှတ်စု)..." onkeydown="if(event.key==='Enter')saveToHistory()" />
+          <button type="button" class="btn btn-amber" onclick="saveToHistory()">Save To</button>
         </div>
       </div>
     </section>
 
-    <section class="stats-bar card">
+    <section class="summary glass">
       <div>SKUs: <strong id="stSkus">0</strong></div>
       <div>System: <strong id="stSys">0</strong></div>
       <div>Counted: <strong id="stCnt">0</strong></div>
@@ -515,17 +552,20 @@
       <div>အပို: <strong id="stOver">0</strong></div>
     </section>
 
-    <section class="table-wrap card">
-      <div class="table-top">
-        <div>Showing <strong id="shownNum">0</strong> / <strong id="totalNum">0</strong></div>
-        <div style="display:flex; gap:10px;">
-          <button type="button" class="btn btn-light" style="padding:3px 9px;" onclick="exportCsv()">CSV</button>
-          <button type="button" class="btn btn-light" style="padding:3px 9px; color:#d97706;" onclick="resetCounts()">Reset</button>
-          <button type="button" class="btn btn-light" style="padding:3px 9px; color:#dc2626;" onclick="clearAll()">Clear</button>
+    <section class="table-card glass">
+      <div class="table-bar">
+        <div>
+          Active: <strong id="activeLabel">Current Session</strong> &nbsp;|&nbsp;
+          Category: <strong id="activeCategoryLabel">All Categories</strong> &nbsp;|&nbsp;
+          Showing <strong id="shownNum">0</strong> / <strong id="totalNum">0</strong>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost" style="padding:3px 10px;" onclick="exportCsv()">CSV</button>
+          <button type="button" class="btn btn-ghost" style="padding:3px 10px; color:#dc2626;" onclick="clearAll()">Clear</button>
         </div>
       </div>
 
-      <div id="scrollArea" class="scroll-area" onscroll="onScrollTable()">
+      <div id="scrollArea" class="scroll" onscroll="onScrollTable()">
         <table>
           <colgroup>
             <col style="width:4%;" />
@@ -543,7 +583,7 @@
             <tr>
               <th>#</th>
               <th>Type</th>
-              <th>Code &amp; BC / SN</th>
+              <th>Code &amp; ID</th>
               <th>Category</th>
               <th>Product Name</th>
               <th style="text-align:right;">System</th>
@@ -555,7 +595,7 @@
           </thead>
           <tbody id="tbody"></tbody>
         </table>
-        <div id="emptyMsg" class="empty">Excel ဖိုင်တင်ပါ သို့မဟုတ် Sync နှိပ်ပါ။</div>
+        <div id="emptyMsg" class="empty">Excel ဖိုင်တင်ပါ သို့မဟုတ် History ထဲမှ Data ပြန်ဖွင့်ပါ။</div>
       </div>
 
       <div class="footer">
@@ -563,36 +603,18 @@
         <div class="right" id="ftSys">0</div>
         <div class="right" id="ftCnt">0</div>
         <div class="right" id="ftVar">0</div>
-        <div class="muted" style="text-align:right;">Per-row remark</div>
+        <div class="muted" style="text-align:right;">Category count ready</div>
       </div>
     </section>
   </div>
 
-  <div id="camModal" class="modal">
-    <div class="modal-box card">
-      <div class="row-line" style="justify-content:space-between;">
-        <strong>Barcode &amp; Serial Scan</strong>
-        <div class="row-line">
-          <div class="seg">
-            <button type="button" class="active" data-smode="AUTO" onclick="setScanMode('AUTO')">Auto</button>
-            <button type="button" data-smode="BARCODE" onclick="setScanMode('BARCODE')">BC</button>
-            <button type="button" data-smode="SERIAL" onclick="setScanMode('SERIAL')">SN</button>
-          </div>
-          <button type="button" class="btn btn-light" style="padding:3px 9px;" onclick="closeCam()">Close</button>
-        </div>
+  <div id="historyModal" class="modal">
+    <div class="modal-card glass">
+      <div class="pane-top">
+        <strong style="font-size:14px;">Saved History</strong>
+        <button type="button" class="btn btn-ghost" style="padding:3px 10px;" onclick="closeHistoryModal()">Close</button>
       </div>
-
-      <select id="camSelect" onchange="switchCam(this.value)">
-        <option value="">Back Camera (Auto)</option>
-      </select>
-
-      <div id="camBox" class="cam-box">
-        <div id="qrReader"></div>
-        <div class="laser-wrap"><div class="laser-line"></div></div>
-      </div>
-
-      <div id="scanResult" class="muted">အလယ်မျဉ်းကြောင်းပေါ် Barcode / Serial ချိန်ပါ</div>
-      <input id="manualScanIn" type="text" placeholder="Type code & press Enter..." onkeydown="if(event.key==='Enter'){handleScan(this.value,true);this.value='';}" />
+      <div id="historyList" class="history-list"></div>
     </div>
   </div>
 
@@ -600,31 +622,25 @@
 
   <script>
     const DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const DB_PATH = "hha_stock_count/current_session.json";
-    const STORE_KEY = "hha_stock_clean_v1";
+    const DB_PATH = "hha_stock_count/session_and_history.json";
+    const STORE_KEY = "hha_stock_cat_history_v1";
     const THEME_KEY = "hha_stock_theme";
     const PAGE_STEP = 120;
 
     const state = {
       items: [],
       fileName: "",
+      activeLabel: "Current Session",
+      history: [],
       type: "ALL",
+      category: "ALL",
       status: "ALL",
       query: "",
-      shown: PAGE_STEP,
-      scanMode: "AUTO"
+      shown: PAGE_STEP
     };
 
     let filtered = [];
-    let bcMap = new Map();
-    let snMap = new Map();
-    let seenSn = new Set();
-    let qrInst = null;
-    let qrRunning = false;
-    let nativeDet = null;
-    let nativeRaf = null;
-    let lastCode = "";
-    let lastTime = 0;
+    let lookupMap = new Map();
     let pushTimer = null;
     let pushing = false;
     let pushQueued = false;
@@ -647,17 +663,12 @@
       if ((localStorage.getItem(THEME_KEY) || "auto") === "auto") applyTheme("auto");
     });
 
-    function setScanMode(m) {
-      state.scanMode = m;
-      document.querySelectorAll("[data-smode]").forEach(b => b.classList.toggle("active", b.dataset.smode === m));
-    }
-
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
     function setOnline(ok) {
@@ -675,14 +686,28 @@
       return !x || x === "fifo" || x === "-" || x === "n/a";
     }
 
-    function rebuildMaps() {
-      bcMap.clear(); snMap.clear(); seenSn.clear();
+    function rebuildCategoryOptions() {
+      const sel = document.getElementById("categoryFilter");
+      const cats = Array.from(new Set(
+        state.items.map(it => String(it.category || "").trim()).filter(Boolean)
+      )).sort((a, b) => a.localeCompare(b));
+
+      if (state.category !== "ALL" && !cats.includes(state.category)) {
+        state.category = "ALL";
+      }
+
+      sel.innerHTML = `<option value="ALL">All Categories (${cats.length})</option>` +
+        cats.map(c => `<option value="${esc(c)}" ${c === state.category ? "selected" : ""}>${esc(c)}</option>`).join("");
+
+      document.getElementById("activeCategoryLabel").textContent =
+        state.category === "ALL" ? "All Categories" : state.category;
+    }
+
+    function rebuildLookup() {
+      lookupMap.clear();
       for (const it of state.items) {
-        if (Array.isArray(it.seenSerials)) it.seenSerials.forEach(s => seenSn.add(norm(s)));
-        const sn = norm(it.serial);
-        if (!ignored(sn) && !snMap.has(sn)) snMap.set(sn, it);
-        [it.barcode, it.code].map(norm).filter(x => !ignored(x)).forEach(k => {
-          if (!bcMap.has(k)) bcMap.set(k, it);
+        [it.serial, it.barcode, it.code].map(norm).filter(x => !ignored(x)).forEach(k => {
+          if (!lookupMap.has(k)) lookupMap.set(k, it);
         });
       }
     }
@@ -706,8 +731,24 @@
       return { cls: "", v: "—", pill: `<span class="badge b-none">မကောက်ရ</span>` };
     }
 
+    function updateHistoryBadge() {
+      document.getElementById("historyCountBadge").textContent = String(state.history.length);
+      document.getElementById("activeLabel").textContent = state.activeLabel;
+      document.getElementById("fileInfo").textContent = state.fileName
+        ? `${state.fileName} (${state.items.length})`
+        : `${state.items.length} rows`;
+    }
+
     function saveLocal() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify({ items: state.items, fileName: state.fileName })); } catch (_) {}
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          items: state.items,
+          fileName: state.fileName,
+          activeLabel: state.activeLabel,
+          history: state.history
+        }));
+      } catch (_) {}
+      updateHistoryBadge();
     }
 
     function loadLocal() {
@@ -715,12 +756,13 @@
         const raw = localStorage.getItem(STORE_KEY);
         if (!raw) return;
         const p = JSON.parse(raw);
-        if (Array.isArray(p.items)) {
-          state.items = p.items;
-          state.fileName = p.fileName || "";
-          document.getElementById("fileInfo").textContent = state.fileName || `${state.items.length} rows`;
-          rebuildMaps();
-        }
+        if (Array.isArray(p.items)) state.items = p.items;
+        if (p.fileName) state.fileName = p.fileName;
+        if (p.activeLabel) state.activeLabel = p.activeLabel;
+        if (Array.isArray(p.history)) state.history = p.history;
+        rebuildCategoryOptions();
+        rebuildLookup();
+        updateHistoryBadge();
       } catch (_) {}
     }
 
@@ -739,7 +781,13 @@
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           signal: ac.signal,
-          body: JSON.stringify({ updatedAt: new Date().toISOString(), fileName: state.fileName, items: state.items })
+          body: JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            items: state.items,
+            fileName: state.fileName,
+            activeLabel: state.activeLabel,
+            history: state.history
+          })
         });
         clearTimeout(tid);
         if (!r.ok) throw new Error();
@@ -763,11 +811,13 @@
         if (!r.ok) throw new Error();
         const data = await r.json();
         setOnline(true);
-        if (data && Array.isArray(data.items)) {
-          state.items = data.items;
-          state.fileName = data.fileName || state.fileName;
-          document.getElementById("fileInfo").textContent = state.fileName || `${state.items.length} rows`;
-          rebuildMaps();
+        if (data) {
+          if (Array.isArray(data.items)) state.items = data.items;
+          if (data.fileName) state.fileName = data.fileName;
+          if (data.activeLabel) state.activeLabel = data.activeLabel;
+          if (Array.isArray(data.history)) state.history = data.history;
+          rebuildCategoryOptions();
+          rebuildLookup();
           saveLocal();
           render(true);
           toast("Sync ပြီးပါပြီ။");
@@ -779,9 +829,97 @@
       }
     }
 
+    function saveToHistory() {
+      if (!state.items.length) {
+        toast("Save လုပ်ရန် Data မရှိပါ။");
+        return;
+      }
+      const inp = document.getElementById("saveToInput");
+      const customName = inp.value.trim();
+      const nowStr = new Date().toLocaleString([], {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
+      });
+      const title = customName || `Count (${nowStr})`;
+
+      state.history.unshift({
+        id: `hist_${Date.now().toString(36)}`,
+        title,
+        savedAt: nowStr,
+        fileName: state.fileName,
+        items: JSON.parse(JSON.stringify(state.items))
+      });
+      state.activeLabel = title;
+      inp.value = "";
+      saveLocal();
+      pushCloud(false);
+      toast(`"${title}" သို့ Save ပြီးပါပြီ။`);
+    }
+
+    function openHistoryModal() {
+      renderHistoryList();
+      document.getElementById("historyModal").classList.add("show");
+    }
+
+    function closeHistoryModal() {
+      document.getElementById("historyModal").classList.remove("show");
+    }
+
+    function renderHistoryList() {
+      const box = document.getElementById("historyList");
+      if (!state.history.length) {
+        box.innerHTML = `<div class="empty">Save To ဖြင့် သိမ်းထားသော History မရှိသေးပါ။</div>`;
+        return;
+      }
+      box.innerHTML = state.history.map(h => {
+        const cntSum = (h.items || []).reduce((a, b) => a + Number(b.count || 0), 0);
+        return `
+          <div class="history-item">
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:12.5px;">${esc(h.title)}</div>
+              <div class="muted">${esc(h.savedAt)} • ${(h.items || []).length} SKUs • Counted: ${cntSum}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="btn btn-blue" style="padding:4px 10px;" onclick="loadHistoryItem('${h.id}')">Load</button>
+              <button type="button" class="btn btn-ghost" style="padding:4px 10px; color:#dc2626;" onclick="deleteHistoryItem('${h.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function loadHistoryItem(histId) {
+      const found = state.history.find(x => x.id === histId);
+      if (!found) return;
+      state.items = JSON.parse(JSON.stringify(found.items || []));
+      state.fileName = found.fileName || "";
+      state.activeLabel = found.title;
+      rebuildCategoryOptions();
+      rebuildLookup();
+      saveLocal();
+      render(true);
+      closeHistoryModal();
+      toast(`"${found.title}" ပြန်ဖွင့်ပြီးပါပြီ။`);
+    }
+
+    function deleteHistoryItem(histId) {
+      state.history = state.history.filter(x => x.id !== histId);
+      saveLocal();
+      pushCloud(false);
+      renderHistoryList();
+      toast("History ဖျက်ပြီးပါပြီ။");
+    }
+
     function setType(t) {
       state.type = t;
       document.querySelectorAll("[data-type]").forEach(b => b.classList.toggle("active", b.dataset.type === t));
+      render(true);
+    }
+
+    function onCategoryChange() {
+      state.category = document.getElementById("categoryFilter").value;
+      document.getElementById("activeCategoryLabel").textContent =
+        state.category === "ALL" ? "All Categories" : state.category;
       render(true);
     }
 
@@ -803,11 +941,16 @@
         e.preventDefault();
         const raw = document.getElementById("searchInput").value.trim();
         if (!raw) return;
-        if (handleScan(raw, false)) {
+        const low = norm(raw);
+        const hit = lookupMap.get(low) || (low.startsWith("s") && low.length > 8 ? lookupMap.get(low.slice(1)) : null);
+        if (hit) {
+          setIt(hit.id, Number(hit.count || 0) + 1);
           document.getElementById("searchInput").value = "";
           state.query = "";
+          render(true);
+          toast(`+1: ${hit.code}`);
         } else {
-          state.query = norm(raw);
+          state.query = low;
           render(true);
         }
       }
@@ -816,6 +959,7 @@
     function filterList() {
       return state.items.filter(it => {
         if (state.type !== "ALL" && String(it.type || "").toUpperCase() !== state.type) return false;
+        if (state.category !== "ALL" && String(it.category || "").trim() !== state.category) return false;
         if (state.status !== "ALL" && getStatus(it) !== state.status) return false;
         if (state.query) {
           const h = `${it.code||""} ${it.barcode||""} ${it.serial||""} ${it.category||""} ${it.name||""} ${it.remark||""}`.toLowerCase();
@@ -855,7 +999,7 @@
     function rowHtml(it, idx) {
       const { cls, v, pill } = colorInfo(it);
       const tUp = String(it.type || "SOH").toUpperCase();
-      const idSub = !ignored(it.serial) ? `SN: ${esc(it.serial)}` : (!ignored(it.barcode) ? `BC: ${esc(it.barcode)}` : "FIFO");
+      const idSub = !ignored(it.serial) ? esc(it.serial) : (!ignored(it.barcode) ? esc(it.barcode) : "FIFO");
       return `
         <tr id="r-${it.id}" class="${cls}">
           <td>${idx + 1}</td>
@@ -865,15 +1009,15 @@
           <td class="wrap">${esc(it.name)}</td>
           <td class="right">${Number(it.systemStock || 0)}</td>
           <td>
-            <div class="cnt-ctrl">
-              <button type="button" class="cnt-btn" onclick="stepIt('${it.id}',-1)">-</button>
-              <input type="number" class="cnt-in" value="${Number(it.count || 0)}" min="0" oninput="setIt('${it.id}',this.value)" />
-              <button type="button" class="cnt-btn" onclick="stepIt('${it.id}',1)">+</button>
+            <div class="cnt-box">
+              <button type="button" class="step" onclick="stepIt('${it.id}',-1)">-</button>
+              <input type="number" class="cnt-input" value="${Number(it.count || 0)}" min="0" oninput="setIt('${it.id}',this.value)" />
+              <button type="button" class="step" onclick="stepIt('${it.id}',1)">+</button>
             </div>
           </td>
           <td class="right" id="v-${it.id}">${v}</td>
           <td id="p-${it.id}">${pill}</td>
-          <td><input type="text" class="rem-in" value="${esc(it.remark || "")}" placeholder="မှတ်ချက်..." oninput="setRem('${it.id}',this.value)" /></td>
+          <td><input type="text" class="rem-input" value="${esc(it.remark || "")}" placeholder="မှတ်ချက်..." oninput="setRem('${it.id}',this.value)" /></td>
         </tr>
       `;
     }
@@ -915,7 +1059,7 @@
       if (vEl) vEl.textContent = v;
       const pEl = document.getElementById(`p-${it.id}`);
       if (pEl) pEl.innerHTML = pill;
-      const inp = tr.querySelector(".cnt-in");
+      const inp = tr.querySelector(".cnt-input");
       if (inp && document.activeElement !== inp && Number(inp.value) !== Number(it.count || 0)) {
         inp.value = Number(it.count || 0);
       }
@@ -946,16 +1090,9 @@
       queuePush();
     }
 
-    function resetCounts() {
-      state.items.forEach(it => { it.count = 0; it.remark = ""; it.seenSerials = []; it._touched = false; });
-      seenSn.clear();
-      saveLocal(); render(true); queuePush();
-      toast("Reset ပြီးပါပြီ။");
-    }
-
     function clearAll() {
-      state.items = []; state.fileName = ""; bcMap.clear(); snMap.clear(); seenSn.clear();
-      document.getElementById("fileInfo").textContent = "No file";
+      state.items = []; state.fileName = ""; state.activeLabel = "Current Session"; state.category = "ALL"; lookupMap.clear();
+      rebuildCategoryOptions();
       saveLocal(); render(true); queuePush();
       toast("ရှင်းလင်းပြီးပါပြီ။");
     }
@@ -1016,14 +1153,14 @@
           const sQty = cSoh >= 0 ? num(row[cSoh]) : 0;
           const hQty = cHold >= 0 ? num(row[cHold]) : 0;
           if (sQty > 0 || (sQty === 0 && hQty === 0 && cSoh >= 0)) {
-            out.push({ id:`s_${base}`, type:"SOH", code, barcode:bc, serial:sn, category:lastCat, name, systemStock:sQty, count:0, remark:"", seenSerials:[], _touched:false });
+            out.push({ id:`s_${base}`, type:"SOH", code, barcode:bc, serial:sn, category:lastCat, name, systemStock:sQty, count:0, remark:"", _touched:false });
           }
           if (hQty > 0) {
-            out.push({ id:`h_${base}`, type:"HOLDING", code, barcode:bc, serial:sn, category:lastCat, name, systemStock:hQty, count:0, remark:"", seenSerials:[], _touched:false });
+            out.push({ id:`h_${base}`, type:"HOLDING", code, barcode:bc, serial:sn, category:lastCat, name, systemStock:hQty, count:0, remark:"", _touched:false });
           }
         } else {
           const tp = (cType >= 0 ? String(row[cType] || "") : "").toUpperCase().includes("HOLD") ? "HOLDING" : "SOH";
-          out.push({ id:`r_${base}`, type:tp, code, barcode:bc, serial:sn, category:lastCat, name, systemStock:cQty>=0?num(row[cQty]):0, count:0, remark:"", seenSerials:[], _touched:false });
+          out.push({ id:`r_${base}`, type:tp, code, barcode:bc, serial:sn, category:lastCat, name, systemStock:cQty>=0?num(row[cQty]):0, count:0, remark:"", _touched:false });
         }
       }
       return out;
@@ -1037,9 +1174,15 @@
         const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array" });
         const items = parseSheet(wb.Sheets[wb.SheetNames[0]]);
         if (!items.length) { toast("Data မတွေ့ပါ။"); return; }
-        state.items = items; state.fileName = f.name;
-        document.getElementById("fileInfo").textContent = `${f.name} (${items.length})`;
-        rebuildMaps(); saveLocal(); render(true); queuePush();
+        state.items = items;
+        state.fileName = f.name;
+        state.activeLabel = f.name;
+        state.category = "ALL";
+        rebuildCategoryOptions();
+        rebuildLookup();
+        saveLocal();
+        render(true);
+        queuePush();
         toast(`${items.length} rows တင်ပြီးပါပြီ။`);
       };
       rd.readAsArrayBuffer(f);
@@ -1061,127 +1204,10 @@
       a.click();
     }
 
-    function handleScan(raw, fromCam) {
-      const clean = String(raw || "").trim();
-      if (!clean) return false;
-      const low = norm(clean);
-      const noS = low.startsWith("s") && low.length > 8 ? low.slice(1) : low;
-
-      let hit = null, kind = "";
-      if (state.scanMode === "SERIAL") {
-        hit = snMap.get(low) || snMap.get(noS);
-        if (hit) kind = "SN";
-      } else if (state.scanMode === "BARCODE") {
-        hit = bcMap.get(low);
-        if (hit) kind = "BC";
-      } else {
-        if (snMap.has(low) || snMap.has(noS)) { hit = snMap.get(low) || snMap.get(noS); kind = "SN"; }
-        else if (bcMap.has(low)) { hit = bcMap.get(low); kind = "BC"; }
-      }
-
-      if (!hit) {
-        if (fromCam) { document.getElementById("scanResult").textContent = `ဖတ်မိ: ${clean} (စာရင်းထဲမရှိပါ)`; toast(`ဖတ်မိ: ${clean}`); }
-        return false;
-      }
-
-      if (kind === "SN") {
-        const k = norm(hit.serial || clean);
-        if (seenSn.has(k)) {
-          const msg = `Serial ဖတ်ပြီးသား: ${hit.serial}`;
-          document.getElementById("scanResult").textContent = msg;
-          toast(msg);
-          return true;
-        }
-        seenSn.add(k);
-        if (!Array.isArray(hit.seenSerials)) hit.seenSerials = [];
-        hit.seenSerials.push(hit.serial || clean);
-      }
-
-      setIt(hit.id, Number(hit.count || 0) + 1);
-      const msg = `${kind} +1: ${hit.code} (${hit.name})`;
-      document.getElementById("scanResult").textContent = msg;
-      toast(msg);
-      const box = document.getElementById("camBox");
-      box.classList.add("hit");
-      setTimeout(() => box.classList.remove("hit"), 350);
-      return true;
-    }
-
-    function onDecoded(txt) {
-      const c = String(txt || "").trim();
-      if (!c) return;
-      const now = Date.now();
-      if (c === lastCode && now - lastTime < 1400) return;
-      lastCode = c; lastTime = now;
-      handleScan(c, true);
-    }
-
-    async function stopCam() {
-      if (nativeRaf) { cancelAnimationFrame(nativeRaf); nativeRaf = null; }
-      if (qrInst && qrRunning) { try { await qrInst.stop(); } catch (_) {} qrRunning = false; }
-    }
-
-    async function startCam(cfg) {
-      await stopCam();
-      if (!window.Html5Qrcode) return;
-      if (!qrInst) {
-        qrInst = new Html5Qrcode("qrReader", {
-          formatsToSupport: [
-            Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
-            Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
-            Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
-            Html5QrcodeSupportedFormats.QR_CODE
-          ],
-          verbose: false
-        });
-      }
-      try {
-        await qrInst.start(cfg, { fps: 18, videoConstraints: { ...cfg, width: { ideal: 1280 }, height: { ideal: 720 }, focusMode: "continuous" } }, onDecoded, () => {});
-        qrRunning = true;
-        if ("BarcodeDetector" in window) {
-          nativeDet = new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","upc_a","upc_e","qr_code"] });
-          const loop = async () => {
-            if (!document.getElementById("camModal").classList.contains("show")) return;
-            const v = document.querySelector("#qrReader video");
-            if (v && v.readyState >= 2) {
-              try { const res = await nativeDet.detect(v); if (res?.[0]?.rawValue) onDecoded(res[0].rawValue); } catch (_) {}
-            }
-            nativeRaf = requestAnimationFrame(loop);
-          };
-          nativeRaf = requestAnimationFrame(loop);
-        }
-      } catch (_) {
-        document.getElementById("scanResult").textContent = "Camera ခွင့်ပြုချက် ပေးပါ။";
-      }
-    }
-
-    async function openCam() {
-      document.getElementById("camModal").classList.add("show");
-      document.getElementById("scanResult").textContent = "အလယ်မျဉ်းကြောင်းပေါ် Barcode / Serial ချိန်ပါ";
-      try {
-        const cams = await Html5Qrcode.getCameras();
-        const sel = document.getElementById("camSelect");
-        sel.innerHTML = `<option value="">Back Camera (Auto)</option>`;
-        cams.forEach((d, i) => {
-          const o = document.createElement("option");
-          o.value = d.id; o.textContent = d.label || `Camera ${i+1}`;
-          sel.appendChild(o);
-        });
-      } catch (_) {}
-      await startCam({ facingMode: "environment" });
-    }
-
-    async function switchCam(id) {
-      await startCam(id ? { deviceId: { exact: id } } : { facingMode: "environment" });
-    }
-
-    async function closeCam() {
-      document.getElementById("camModal").classList.remove("show");
-      await stopCam();
-    }
-
     applyTheme();
     loadLocal();
+    rebuildCategoryOptions();
+    updateHistoryBadge();
     render(true);
     syncNow();
   </script>
