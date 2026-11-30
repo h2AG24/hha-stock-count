@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>HHA Stock Count — Stock Count & Reconciliation</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       color-scheme: light dark;
@@ -139,7 +139,6 @@
       border-radius: 18px;
     }
 
-    /* TOPBAR */
     .topbar {
       display: flex;
       align-items: center;
@@ -241,7 +240,6 @@
       background: #10b981;
     }
 
-    /* CONTROLS */
     .controls-row {
       display: grid;
       grid-template-columns: 1.45fr 1fr;
@@ -397,7 +395,6 @@
       text-overflow: ellipsis;
     }
 
-    /* SUMMARY STRIP */
     .summary-strip {
       display: flex;
       align-items: center;
@@ -423,7 +420,6 @@
       display: inline-block;
     }
 
-    /* CLEAN TABLE CARD */
     .table-card {
       flex: 1;
       min-height: 0;
@@ -699,7 +695,7 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(15, 23, 42, 0.62);
+      background: rgba(15, 23, 42, 0.65);
       backdrop-filter: blur(10px);
       display: none;
       align-items: center;
@@ -710,7 +706,7 @@
     .modal-backdrop.show { display: flex; }
 
     .modal-card {
-      width: min(460px, 100%);
+      width: min(470px, 100%);
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -727,23 +723,33 @@
     .scanner-viewport {
       position: relative;
       width: 100%;
-      height: 250px;
+      height: 260px;
       border-radius: 14px;
       overflow: hidden;
       background: #000;
       border: 1px solid var(--glass-border);
     }
 
-    .scanner-viewport video {
+    #qrReaderMount {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      display: block;
+    }
+
+    #qrReaderMount video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+    }
+
+    /* Hide default html5-qrcode shaded border so our clean center laser line shines */
+    #qr-shaded-region {
+      display: none !important;
     }
 
     .scanner-overlay {
       position: absolute;
       inset: 0;
+      z-index: 5;
       pointer-events: none;
       display: flex;
       align-items: center;
@@ -753,27 +759,26 @@
     .scanner-frame {
       position: relative;
       width: 84%;
-      height: 110px;
+      height: 112px;
       border-radius: 12px;
-      border: 2px solid rgba(255, 255, 255, 0.55);
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.36);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.42);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    /* CENTER HORIZONTAL SCANNER LINE */
     .scanner-center-line {
       width: 94%;
       height: 2.5px;
-      background: linear-gradient(90deg, transparent 0%, #ef4444 12%, #ff2d55 50%, #ef4444 88%, transparent 100%);
-      box-shadow: 0 0 10px #ef4444, 0 0 20px rgba(239, 68, 68, 0.8);
+      background: linear-gradient(90deg, transparent 0%, #ef4444 10%, #ff2d55 50%, #ef4444 90%, transparent 100%);
+      box-shadow: 0 0 10px #ef4444, 0 0 22px rgba(239, 68, 68, 0.85);
       border-radius: 999px;
-      animation: laserPulse 1.4s ease-in-out infinite;
+      animation: laserPulse 1.35s ease-in-out infinite;
     }
 
     .scanner-viewport.scan-hit .scanner-center-line {
-      background: linear-gradient(90deg, transparent 0%, #10b981 12%, #34d399 50%, #10b981 88%, transparent 100%);
+      background: linear-gradient(90deg, transparent 0%, #10b981 10%, #34d399 50%, #10b981 90%, transparent 100%);
       box-shadow: 0 0 14px #10b981, 0 0 26px rgba(16, 185, 129, 0.95);
     }
 
@@ -963,8 +968,14 @@
         </div>
       </div>
 
+      <div style="display:flex; align-items:center; gap:6px;">
+        <select id="cameraSelect" style="flex:1; padding:4px 8px;" onchange="switchCameraDevice(this.value)">
+          <option value="">Default Camera (Auto Back)</option>
+        </select>
+      </div>
+
       <div id="scannerViewport" class="scanner-viewport">
-        <video id="camVideo" playsinline autoplay muted></video>
+        <div id="qrReaderMount"></div>
         <div class="scanner-overlay">
           <div class="scanner-frame">
             <div class="scanner-center-line"></div>
@@ -973,8 +984,8 @@
       </div>
 
       <div class="scan-last-badge">
-        <span style="color:var(--text-muted);">Last Scan:</span>
-        <strong id="lastScanInfo">အလယ်မျဉ်းကြောင်းပေါ် Barcode / Serial ချိန်ပါ</strong>
+        <span style="color:var(--text-muted); flex-shrink:0;">Last Scan:</span>
+        <strong id="lastScanInfo" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">အလယ်မျဉ်းကြောင်းပေါ် Barcode / Serial ချိန်ပါ</strong>
       </div>
 
       <input id="camManualInput" type="text" class="search-input" placeholder="Manual scan / type Barcode or Serial and press Enter..." onkeydown="if(event.key==='Enter'){processScannedCode(this.value, true);this.value='';}" />
@@ -986,7 +997,7 @@
   <script>
     const FIREBASE_DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const FIREBASE_NODE = "hha_stock_count/current_session.json";
-    const LOCAL_STATE_KEY = "hha_stock_count_state_v6";
+    const LOCAL_STATE_KEY = "hha_stock_count_state_v7";
     const THEME_STORAGE_KEY = "hha_stock_theme_mode";
     const BATCH_SIZE = 120;
 
@@ -998,7 +1009,7 @@
       searchQuery: "",
       renderedCount: BATCH_SIZE,
       pendingConfirm: null,
-      scanMode: "AUTO" // "AUTO" | "BARCODE" | "SERIAL"
+      scanMode: "AUTO"
     };
 
     let filteredItems = [];
@@ -1010,9 +1021,8 @@
     let isPushing = false;
     let pendingPushAgain = false;
 
-    let camStream = null;
-    let camRafId = null;
-    let zxingReader = null;
+    let html5QrScanner = null;
+    let isScannerRunning = false;
     let lastDecodedValue = "";
     let lastDecodedTime = 0;
 
@@ -1577,11 +1587,10 @@
       if (!clean) return false;
 
       const low = clean.toLowerCase();
-      // Handle Apple box serials prefixed with 'S' (e.g., S1234567890 -> 1234567890)
       const strippedS = low.startsWith("s") && low.length > 8 ? low.slice(1) : low;
 
       let matchedItem = null;
-      let matchKind = ""; // "SERIAL" | "BARCODE"
+      let matchKind = "";
 
       if (state.scanMode === "SERIAL") {
         matchedItem = serialLookup.get(low) || serialLookup.get(strippedS);
@@ -1590,7 +1599,6 @@
         matchedItem = barcodeLookup.get(low);
         if (matchedItem) matchKind = "BARCODE";
       } else {
-        // AUTO mode: prioritize exact Serial match first, then Barcode/Code
         if (serialLookup.has(low) || serialLookup.has(strippedS)) {
           matchedItem = serialLookup.get(low) || serialLookup.get(strippedS);
           matchKind = "SERIAL";
@@ -1602,8 +1610,9 @@
 
       if (!matchedItem) {
         if (fromCamera) {
-          document.getElementById("lastScanInfo").textContent = `Not found (${state.scanMode}): ${clean}`;
-          showToast(`မတွေ့ပါ: ${clean}`);
+          document.getElementById("lastScanInfo").textContent = `ဖတ်မိ: ${clean} (စာရင်းထဲမရှိပါ)`;
+          showToast(`ဖတ်မိ: ${clean} (စာရင်းထဲမတွေ့ပါ)`);
+          flashScannerHit();
         }
         return false;
       }
@@ -1858,73 +1867,101 @@
       URL.revokeObjectURL(url);
     }
 
-    function onCameraDecoded(rawValue) {
+    /* HTML5-QRCODE ENGINE WITH CENTER SCAN BOX */
+    function onCameraDecoded(decodedText) {
       const now = Date.now();
-      if (rawValue === lastDecodedValue && now - lastDecodedTime < 1400) {
-        return; // Prevent rapid double-triggers on the same barcode
+      if (decodedText === lastDecodedValue && now - lastDecodedTime < 1400) {
+        return;
       }
-      lastDecodedValue = rawValue;
+      lastDecodedValue = decodedText;
       lastDecodedTime = now;
-      processScannedCode(rawValue, true);
+      processScannedCode(decodedText, true);
+    }
+
+    async function stopQrScanner() {
+      if (html5QrScanner && isScannerRunning) {
+        try {
+          await html5QrScanner.stop();
+        } catch (_) {}
+        isScannerRunning = false;
+      }
+    }
+
+    async function startQrScannerWithConstraint(cameraConfig) {
+      await stopQrScanner();
+      if (!window.Html5Qrcode) {
+        document.getElementById("lastScanInfo").textContent = "Scanner library loading failed.";
+        return;
+      }
+      if (!html5QrScanner) {
+        html5QrScanner = new Html5Qrcode("qrReaderMount", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.CODE_93,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.ITF,
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.DATA_MATRIX
+          ],
+          verbose: false
+        });
+      }
+
+      try {
+        await html5QrScanner.start(
+          cameraConfig,
+          {
+            fps: 15,
+            qrbox: { width: 310, height: 105 },
+            aspectRatio: 1.777778,
+            disableFlip: false
+          },
+          (decodedText) => onCameraDecoded(decodedText),
+          () => {}
+        );
+        isScannerRunning = true;
+      } catch (err) {
+        document.getElementById("lastScanInfo").textContent = "Camera ခွင့်ပြုချက် (Allow) ပေးပါ သို့မဟုတ် အောက်တွင် ရိုက်ထည့်ပါ။";
+      }
     }
 
     async function openCamModal() {
       const modal = document.getElementById("camModal");
-      const video = document.getElementById("camVideo");
       modal.classList.add("show");
       document.getElementById("lastScanInfo").textContent = "အလယ်မျဉ်းကြောင်းပေါ် Barcode / Serial ချိန်ပါ";
 
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        try {
-          camStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
+      try {
+        const devices = await Html5Qrcode.getCameras();
+        const select = document.getElementById("cameraSelect");
+        select.innerHTML = `<option value="">Default Camera (Auto Back)</option>`;
+        if (devices && devices.length > 0) {
+          devices.forEach((dev, i) => {
+            const opt = document.createElement("option");
+            opt.value = dev.id;
+            opt.textContent = dev.label || `Camera ${i + 1}`;
+            select.appendChild(opt);
           });
-          video.srcObject = camStream;
-          await video.play();
-
-          if ("BarcodeDetector" in window) {
-            const detector = new BarcodeDetector({
-              formats: ["ean_13", "ean_8", "code_128", "code_39", "code_93", "qr_code", "upc_a", "upc_e", "itf", "data_matrix"]
-            });
-            const scanLoop = async () => {
-              if (!modal.classList.contains("show")) return;
-              try {
-                if (video.readyState >= 2) {
-                  const barcodes = await detector.detect(video);
-                  if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                    onCameraDecoded(barcodes[0].rawValue);
-                  }
-                }
-              } catch (_) {}
-              camRafId = requestAnimationFrame(scanLoop);
-            };
-            camRafId = requestAnimationFrame(scanLoop);
-          } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-            zxingReader = new window.ZXing.BrowserMultiFormatReader();
-            zxingReader.decodeFromVideoElement(video, (result) => {
-              if (result && result.getText()) {
-                onCameraDecoded(result.getText());
-              }
-            });
-          }
-        } catch (_) {
-          document.getElementById("lastScanInfo").textContent = "Camera access unavailable; type code below.";
         }
+      } catch (_) {}
+
+      await startQrScannerWithConstraint({ facingMode: "environment" });
+    }
+
+    async function switchCameraDevice(deviceId) {
+      if (!deviceId) {
+        await startQrScannerWithConstraint({ facingMode: "environment" });
+      } else {
+        await startQrScannerWithConstraint({ deviceId: { exact: deviceId } });
       }
     }
 
-    function closeCamModal() {
+    async function closeCamModal() {
       document.getElementById("camModal").classList.remove("show");
-      if (camRafId) cancelAnimationFrame(camRafId);
-      camRafId = null;
-      if (zxingReader) {
-        try { zxingReader.reset(); } catch (_) {}
-        zxingReader = null;
-      }
-      if (camStream) {
-        camStream.getTracks().forEach((t) => t.stop());
-        camStream = null;
-      }
+      await stopQrScanner();
     }
 
     applyThemeMode();
