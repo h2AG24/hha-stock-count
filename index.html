@@ -267,6 +267,7 @@
     .btn-green { background: #10b981; color: #fff; border-color: transparent; }
     .btn-blue  { background: var(--accent); color: #fff; border-color: transparent; }
     .btn-amber { background: #f59e0b; color: #fff; border-color: transparent; }
+    .btn-red   { background: #dc2626; color: #fff; border-color: transparent; }
     .btn-ghost { background: var(--pill-bg); color: var(--text); }
 
     .summary {
@@ -437,6 +438,7 @@
     }
 
     .modal.show { display: flex; }
+    .confirm-modal { z-index: 65; }
 
     .modal-card {
       width: min(560px, 100%);
@@ -445,6 +447,20 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .confirm-card {
+      width: min(380px, 100%);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .confirm-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
     }
 
     .history-list {
@@ -470,7 +486,7 @@
       position: fixed;
       right: 16px;
       bottom: 16px;
-      z-index: 60;
+      z-index: 70;
       background: #0f172a;
       color: #fff;
       padding: 8px 14px;
@@ -484,7 +500,6 @@
 
     .toast.show { opacity: 1; }
 
-    /* iPad Portrait / Tablet Layout Fix */
     @media (max-width: 1024px) {
       .brand-sub { display: none; }
       .split-controls { grid-template-columns: 1fr; gap: 6px; }
@@ -627,6 +642,7 @@
     </section>
   </div>
 
+  <!-- HISTORY MODAL -->
   <div id="historyModal" class="modal">
     <div class="modal-card glass">
       <div class="pane-top">
@@ -637,12 +653,26 @@
     </div>
   </div>
 
+  <!-- YES / NO CONFIRM MODAL FOR HISTORY DELETE -->
+  <div id="confirmModal" class="modal confirm-modal">
+    <div class="confirm-card glass">
+      <strong style="font-size:14px;">ဖျက်ရန် အတည်ပြုပါ (Confirm)</strong>
+      <div id="confirmText" class="muted" style="font-size:12px; color:var(--text);">
+        ဒီ History ကို ဖျက်မှာ သေချာပါသလား?
+      </div>
+      <div class="confirm-btns">
+        <button type="button" class="btn btn-ghost" onclick="closeConfirmModal()">No</button>
+        <button type="button" class="btn btn-red" onclick="confirmDeleteHistory()">Yes</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
     const DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const DB_PATH = "hha_stock_count/session_and_history.json";
-    const STORE_KEY = "hha_stock_cat_history_v2";
+    const STORE_KEY = "hha_stock_cat_history_v3";
     const THEME_KEY = "hha_stock_theme";
     const PAGE_STEP = 120;
 
@@ -655,7 +685,8 @@
       category: "ALL",
       status: "ALL",
       query: "",
-      shown: PAGE_STEP
+      shown: PAGE_STEP,
+      pendingDeleteId: null
     };
 
     let filtered = [];
@@ -900,11 +931,35 @@
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0;">
               <button type="button" class="btn btn-blue" style="padding:4px 10px;" onclick="loadHistoryItem('${h.id}')">Load</button>
-              <button type="button" class="btn btn-ghost" style="padding:4px 10px; color:#dc2626;" onclick="deleteHistoryItem('${h.id}')">Delete</button>
+              <button type="button" class="btn btn-ghost" style="padding:4px 10px; color:#dc2626;" onclick="askDeleteHistory('${h.id}')">Delete</button>
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    function askDeleteHistory(histId) {
+      const found = state.history.find(x => x.id === histId);
+      if (!found) return;
+      state.pendingDeleteId = histId;
+      document.getElementById("confirmText").textContent = `"${found.title}" ကို ဖျက်မှာ သေချာပါသလား?`;
+      document.getElementById("confirmModal").classList.add("show");
+    }
+
+    function closeConfirmModal() {
+      state.pendingDeleteId = null;
+      document.getElementById("confirmModal").classList.remove("show");
+    }
+
+    function confirmDeleteHistory() {
+      const histId = state.pendingDeleteId;
+      closeConfirmModal();
+      if (!histId) return;
+      state.history = state.history.filter(x => x.id !== histId);
+      saveLocal();
+      pushCloud(false);
+      renderHistoryList();
+      toast("History ဖျက်ပြီးပါပြီ။");
     }
 
     function loadHistoryItem(histId) {
@@ -919,14 +974,6 @@
       render(true);
       closeHistoryModal();
       toast(`"${found.title}" ပြန်ဖွင့်ပြီးပါပြီ။`);
-    }
-
-    function deleteHistoryItem(histId) {
-      state.history = state.history.filter(x => x.id !== histId);
-      saveLocal();
-      pushCloud(false);
-      renderHistoryList();
-      toast("History ဖျက်ပြီးပါပြီ။");
     }
 
     function setType(t) {
