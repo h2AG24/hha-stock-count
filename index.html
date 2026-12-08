@@ -90,8 +90,8 @@
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 8px 12px;
+      gap: 7px;
+      padding: 7px 12px;
       overflow: hidden;
     }
 
@@ -110,7 +110,7 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
-      padding: 7px 14px;
+      padding: 6px 14px;
       flex-shrink: 0;
     }
 
@@ -191,7 +191,7 @@
 
     .split-controls {
       display: grid;
-      grid-template-columns: 1.55fr 1fr;
+      grid-template-columns: 1.35fr 1.25fr;
       gap: 8px;
       flex-shrink: 0;
     }
@@ -234,23 +234,50 @@
       outline: none;
     }
 
-    select { padding: 5px 8px; }
-    input[type="text"] { padding: 5px 10px; }
+    select { padding: 5px 7px; }
+    input[type="text"] { padding: 5px 9px; }
 
     .cat-select {
-      max-width: 170px;
-      min-width: 120px;
+      max-width: 165px;
+      min-width: 115px;
     }
 
     .code-input {
-      flex: 1 1 160px;
-      min-width: 130px;
+      flex: 1 1 150px;
+      min-width: 120px;
       border-color: rgba(0, 122, 255, 0.35) !important;
     }
 
     .saveto-input {
-      flex: 1 1 120px;
-      min-width: 100px;
+      flex: 1 1 130px;
+      min-width: 105px;
+    }
+
+    .counter-pair-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .counter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 185px;
+      min-width: 155px;
+    }
+
+    .counter-select {
+      width: 112px;
+      max-width: 120px;
+      flex-shrink: 0;
+    }
+
+    .counter-input {
+      flex: 1;
+      min-width: 80px;
     }
 
     .btn {
@@ -270,7 +297,7 @@
     .btn-red   { background: #dc2626; color: #fff; border-color: transparent; }
     .btn-ghost { background: var(--pill-bg); color: var(--text); }
 
-    .summary {
+    .preview-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -279,6 +306,17 @@
       padding: 6px 14px;
       font-size: 11.5px;
       flex-shrink: 0;
+    }
+
+    .preview-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      font-size: 11px;
+      font-weight: 600;
     }
 
     .table-card {
@@ -407,7 +445,7 @@
 
     .footer {
       display: grid;
-      grid-template-columns: 1fr 70px 85px 60px 140px;
+      grid-template-columns: 1fr 70px 85px 60px 210px;
       align-items: center;
       gap: 6px;
       padding: 7px 14px;
@@ -509,7 +547,7 @@
       thead th, td { padding: 5px 4px; }
       .cnt-input { width: 32px; }
       .step { width: 20px; }
-      .footer { grid-template-columns: 1fr 56px 68px 52px 115px; font-size: 10.5px; padding: 6px 10px; }
+      .footer { grid-template-columns: 1fr 56px 68px 52px 150px; font-size: 10.5px; padding: 6px 10px; }
     }
   </style>
 </head>
@@ -565,31 +603,46 @@
 
       <div class="pane glass">
         <div class="pane-top">
-          <span class="pane-label">Excel &amp; Save To</span>
+          <span class="pane-label">Excel, Save To &amp; Counters (၂ ဦး)</span>
           <span id="fileInfo" class="muted" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">No file</span>
         </div>
         <div class="pane-row">
           <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" hidden onchange="onUploadExcel(event)" />
           <button type="button" class="btn btn-green" onclick="document.getElementById('excelInput').click()">Upload Excel</button>
-          <input id="saveToInput" type="text" class="saveto-input" placeholder="Save To (နာမည်/မှတ်စု)..." onkeydown="if(event.key==='Enter')saveToHistory()" />
+          <input id="saveToInput" type="text" class="saveto-input" placeholder="Save To နာမည်..." oninput="onSaveToInput(this.value)" onkeydown="if(event.key==='Enter')saveToHistory()" />
           <button type="button" class="btn btn-amber" onclick="saveToHistory()">Save To</button>
+        </div>
+        <div class="counter-pair-row">
+          <div class="counter-group">
+            <select id="counter1Select" class="counter-select" onchange="onCounterSelect(1, this.value)" title="ကောက်သူ ၁ ရွေးရန်"></select>
+            <input id="counter1Input" type="text" class="counter-input" placeholder="ကောက်သူ ၁..." oninput="onCounterInput(1, this.value)" />
+          </div>
+          <div class="counter-group">
+            <select id="counter2Select" class="counter-select" onchange="onCounterSelect(2, this.value)" title="ကောက်သူ ၂ ရွေးရန်"></select>
+            <input id="counter2Input" type="text" class="counter-input" placeholder="ကောက်သူ ၂..." oninput="onCounterInput(2, this.value)" />
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="summary glass">
-      <div>SKUs: <strong id="stSkus">0</strong></div>
-      <div>System: <strong id="stSys">0</strong></div>
-      <div>Counted: <strong id="stCnt">0</strong></div>
-      <div>ကိုက်: <strong id="stMatch">0</strong></div>
-      <div>အလို: <strong id="stShort">0</strong></div>
-      <div>အပို: <strong id="stOver">0</strong></div>
+    <section class="preview-bar glass">
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span class="preview-tag">Preview: <strong id="pvTeam">-</strong></span>
+        <span class="preview-tag">SKUs: <strong id="stSkus">0</strong></span>
+        <span class="preview-tag">System: <strong id="stSys">0</strong></span>
+        <span class="preview-tag">Counted: <strong id="stCnt">0</strong></span>
+      </div>
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>ကိုက်: <strong id="stMatch" style="color:var(--ok-text)">0</strong></div>
+        <div>အလို: <strong id="stShort" style="color:var(--short-text)">0</strong></div>
+        <div>အပို: <strong id="stOver" style="color:var(--over-text)">0</strong></div>
+      </div>
     </section>
 
     <section class="table-card glass">
       <div class="table-bar">
         <div>
-          Active: <strong id="activeLabel">Current Session</strong> &nbsp;|&nbsp;
+          Active: <strong id="activeLabel">Hein Htet Aung &amp; Phuu Akari Zaw</strong> &nbsp;|&nbsp;
           Category: <strong id="activeCategoryLabel">All Categories</strong> &nbsp;|&nbsp;
           Showing <strong id="shownNum">0</strong> / <strong id="totalNum">0</strong>
         </div>
@@ -637,12 +690,11 @@
         <div class="right" id="ftSys">0</div>
         <div class="right" id="ftCnt">0</div>
         <div class="right" id="ftVar">0</div>
-        <div class="muted" style="text-align:right;">Category count ready</div>
+        <div id="ftCounters" class="muted" style="text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Counters: -</div>
       </div>
     </section>
   </div>
 
-  <!-- HISTORY MODAL -->
   <div id="historyModal" class="modal">
     <div class="modal-card glass">
       <div class="pane-top">
@@ -653,7 +705,6 @@
     </div>
   </div>
 
-  <!-- YES / NO CONFIRM MODAL FOR HISTORY DELETE -->
   <div id="confirmModal" class="modal confirm-modal">
     <div class="confirm-card glass">
       <strong style="font-size:14px;">ဖျက်ရန် အတည်ပြုပါ (Confirm)</strong>
@@ -672,14 +723,49 @@
   <script>
     const DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const DB_PATH = "hha_stock_count/session_and_history.json";
-    const STORE_KEY = "hha_stock_cat_history_v3";
+    const STORE_KEY = "hha_stock_cat_history_v12";
+    const LEGACY_KEYS = [
+      "hha_stock_cat_history_v11",
+      "hha_stock_cat_history_v10",
+      "hha_stock_cat_history_v9",
+      "hha_stock_cat_history_v8",
+      "hha_stock_cat_history_v7",
+      "hha_stock_cat_history_v6",
+      "hha_stock_cat_history_v5",
+      "hha_stock_cat_history_v4",
+      "hha_stock_cat_history_v3",
+      "hha_stock_cat_history_v2",
+      "hha_stock_cat_history_v1",
+      "hha_stock_saveto_history_v2",
+      "hha_stock_saveto_history_v1"
+    ];
     const THEME_KEY = "hha_stock_theme";
     const PAGE_STEP = 120;
+
+    const TEAM_ROSTER = [
+      "Phuu Akari Zaw",
+      "Kyaung Mhone Htoo",
+      "Chaw Thiri Aung",
+      "Ei Phyu Sin",
+      "Myo Min Htike",
+      "Hein Htet Aung",
+      "Wai Lwin Aung",
+      "Phyu Sin Thwe",
+      "Han Htoo Sett",
+      "Ye Thiha Aung",
+      "Su Su San",
+      "Sai Htet Zaw",
+      "Thant Zin Aung"
+    ];
 
     const state = {
       items: [],
       fileName: "",
-      activeLabel: "Current Session",
+      activeLabel: "Hein Htet Aung & Phuu Akari Zaw",
+      counter1: "Hein Htet Aung",
+      counter2: "Phuu Akari Zaw",
+      saveToName: "Hein Htet Aung & Phuu Akari Zaw",
+      customSaveTo: false,
       history: [],
       type: "ALL",
       category: "ALL",
@@ -736,6 +822,77 @@
       return !x || x === "fifo" || x === "-" || x === "n/a";
     }
 
+    function populateRosterSelects() {
+      const opts = `<option value="">-- ရွေးရန် --</option>` +
+        TEAM_ROSTER.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+      document.getElementById("counter1Select").innerHTML = opts;
+      document.getElementById("counter2Select").innerHTML = opts;
+    }
+
+    function getCountersLabel() {
+      const names = [state.counter1, state.counter2].map(s => String(s || "").trim()).filter(Boolean);
+      return names.length ? names.join(" & ") : "-";
+    }
+
+    function applyAutoSaveToFromCounters() {
+      const lbl = getCountersLabel();
+      if (lbl !== "-" && !state.customSaveTo) {
+        state.saveToName = lbl;
+        state.activeLabel = lbl;
+      }
+    }
+
+    function syncCounterUI() {
+      const c1In = document.getElementById("counter1Input");
+      const c2In = document.getElementById("counter2Input");
+      const c1Sel = document.getElementById("counter1Select");
+      const c2Sel = document.getElementById("counter2Select");
+      const sIn = document.getElementById("saveToInput");
+
+      if (c1In && document.activeElement !== c1In) c1In.value = state.counter1 || "";
+      if (c2In && document.activeElement !== c2In) c2In.value = state.counter2 || "";
+      if (c1Sel) c1Sel.value = TEAM_ROSTER.includes(state.counter1) ? state.counter1 : "";
+      if (c2Sel) c2Sel.value = TEAM_ROSTER.includes(state.counter2) ? state.counter2 : "";
+      if (sIn && document.activeElement !== sIn) sIn.value = state.saveToName || "";
+
+      const lbl = getCountersLabel();
+      document.getElementById("pvTeam").textContent = lbl;
+      document.getElementById("ftCounters").textContent = `Counters: ${lbl}`;
+      document.getElementById("activeLabel").textContent = state.activeLabel;
+    }
+
+    function onCounterSelect(slot, val) {
+      if (slot === 1) {
+        state.counter1 = val;
+        document.getElementById("counter1Input").value = val;
+      } else {
+        state.counter2 = val;
+        document.getElementById("counter2Input").value = val;
+      }
+      state.customSaveTo = false;
+      applyAutoSaveToFromCounters();
+      syncCounterUI();
+      saveLocal();
+      queuePush();
+    }
+
+    function onCounterInput(slot, val) {
+      if (slot === 1) state.counter1 = val;
+      else state.counter2 = val;
+      state.customSaveTo = false;
+      applyAutoSaveToFromCounters();
+      syncCounterUI();
+      saveLocal();
+      queuePush();
+    }
+
+    function onSaveToInput(val) {
+      state.saveToName = val;
+      state.customSaveTo = true;
+      if (val.trim()) state.activeLabel = val.trim();
+      saveLocal();
+    }
+
     function rebuildCategoryOptions() {
       const sel = document.getElementById("categoryFilter");
       const cats = Array.from(new Set(
@@ -787,6 +944,7 @@
       document.getElementById("fileInfo").textContent = state.fileName
         ? `${state.fileName} (${state.items.length})`
         : `${state.items.length} rows`;
+      syncCounterUI();
     }
 
     function saveLocal() {
@@ -795,21 +953,40 @@
           items: state.items,
           fileName: state.fileName,
           activeLabel: state.activeLabel,
+          counter1: state.counter1,
+          counter2: state.counter2,
+          saveToName: state.saveToName,
+          customSaveTo: state.customSaveTo,
           history: state.history
         }));
       } catch (_) {}
       updateHistoryBadge();
     }
 
+    function applyParsedStore(p) {
+      if (!p || typeof p !== "object") return false;
+      let hasData = false;
+      if (Array.isArray(p.items) && p.items.length) { state.items = p.items; hasData = true; }
+      if (p.fileName) { state.fileName = p.fileName; hasData = true; }
+      if (typeof p.counter1 === "string" && p.counter1.trim()) state.counter1 = p.counter1;
+      if (typeof p.counter2 === "string" && p.counter2.trim()) state.counter2 = p.counter2;
+      if (typeof p.customSaveTo === "boolean") state.customSaveTo = p.customSaveTo;
+      if (typeof p.saveToName === "string" && p.saveToName.trim()) state.saveToName = p.saveToName;
+      if (p.activeLabel) state.activeLabel = p.activeLabel;
+      if (!state.customSaveTo) applyAutoSaveToFromCounters();
+      if (Array.isArray(p.history) && p.history.length) { state.history = p.history; hasData = true; }
+      return hasData;
+    }
+
     function loadLocal() {
       try {
-        const raw = localStorage.getItem(STORE_KEY);
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        if (Array.isArray(p.items)) state.items = p.items;
-        if (p.fileName) state.fileName = p.fileName;
-        if (p.activeLabel) state.activeLabel = p.activeLabel;
-        if (Array.isArray(p.history)) state.history = p.history;
+        const keys = [STORE_KEY, ...LEGACY_KEYS];
+        for (const k of keys) {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const p = JSON.parse(raw);
+          if (applyParsedStore(p)) break;
+        }
         rebuildCategoryOptions();
         rebuildLookup();
         updateHistoryBadge();
@@ -836,6 +1013,8 @@
             items: state.items,
             fileName: state.fileName,
             activeLabel: state.activeLabel,
+            counter1: state.counter1,
+            counter2: state.counter2,
             history: state.history
           })
         });
@@ -862,10 +1041,13 @@
         const data = await r.json();
         setOnline(true);
         if (data) {
-          if (Array.isArray(data.items)) state.items = data.items;
+          if (Array.isArray(data.items) && data.items.length) state.items = data.items;
           if (data.fileName) state.fileName = data.fileName;
-          if (data.activeLabel) state.activeLabel = data.activeLabel;
-          if (Array.isArray(data.history)) state.history = data.history;
+          if (typeof data.counter1 === "string" && data.counter1.trim()) state.counter1 = data.counter1;
+          if (typeof data.counter2 === "string" && data.counter2.trim()) state.counter2 = data.counter2;
+          if (!state.customSaveTo) applyAutoSaveToFromCounters();
+          else if (data.activeLabel) state.activeLabel = data.activeLabel;
+          if (Array.isArray(data.history) && data.history.length) state.history = data.history;
           rebuildCategoryOptions();
           rebuildLookup();
           saveLocal();
@@ -886,24 +1068,30 @@
       }
       const inp = document.getElementById("saveToInput");
       const customName = inp.value.trim();
-      const nowStr = new Date().toLocaleString([], {
-        year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit"
-      });
-      const title = customName || `Count (${nowStr})`;
+      const teamFallback = getCountersLabel();
+      const title = customName || (teamFallback !== "-" ? teamFallback : "Saved Count");
 
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const yyyy = now.getFullYear();
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const savedAt = `${mm}/${dd}/${yyyy}, ${timeStr}`;
+
+      state.saveToName = title;
+      state.activeLabel = title;
       state.history.unshift({
         id: `hist_${Date.now().toString(36)}`,
         title,
-        savedAt: nowStr,
+        savedAt,
         fileName: state.fileName,
+        counter1: state.counter1,
+        counter2: state.counter2,
         items: JSON.parse(JSON.stringify(state.items))
       });
-      state.activeLabel = title;
-      inp.value = "";
       saveLocal();
       pushCloud(false);
-      toast(`"${title}" သို့ Save ပြီးပါပြီ။`);
+      toast(`"${title}" နာမည်ဖြင့် Save ပြီးပါပြီ။`);
     }
 
     function openHistoryModal() {
@@ -922,12 +1110,11 @@
         return;
       }
       box.innerHTML = state.history.map(h => {
-        const cntSum = (h.items || []).reduce((a, b) => a + Number(b.count || 0), 0);
         return `
           <div class="history-item">
             <div style="min-width:0;">
-              <div style="font-weight:700; font-size:12.5px;">${esc(h.title)}</div>
-              <div class="muted">${esc(h.savedAt)} • ${(h.items || []).length} SKUs • Counted: ${cntSum}</div>
+              <div style="font-weight:700; font-size:13px;">${esc(h.title)}</div>
+              <div class="muted" style="font-size:11.5px; margin-top:2px;">${esc(h.savedAt)}</div>
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0;">
               <button type="button" class="btn btn-blue" style="padding:4px 10px;" onclick="loadHistoryItem('${h.id}')">Load</button>
@@ -968,6 +1155,10 @@
       state.items = JSON.parse(JSON.stringify(found.items || []));
       state.fileName = found.fileName || "";
       state.activeLabel = found.title;
+      state.saveToName = found.title;
+      state.customSaveTo = true;
+      state.counter1 = found.counter1 || state.counter1;
+      state.counter2 = found.counter2 || state.counter2;
       rebuildCategoryOptions();
       rebuildLookup();
       saveLocal();
@@ -1157,7 +1348,7 @@
     }
 
     function clearAll() {
-      state.items = []; state.fileName = ""; state.activeLabel = "Current Session"; state.category = "ALL"; lookupMap.clear();
+      state.items = []; state.fileName = ""; state.activeLabel = state.saveToName || getCountersLabel(); state.category = "ALL"; lookupMap.clear();
       rebuildCategoryOptions();
       saveLocal(); render(true); queuePush();
       toast("ရှင်းလင်းပြီးပါပြီ။");
@@ -1242,7 +1433,7 @@
         if (!items.length) { toast("Data မတွေ့ပါ။"); return; }
         state.items = items;
         state.fileName = f.name;
-        state.activeLabel = f.name;
+        if (!state.customSaveTo) applyAutoSaveToFromCounters();
         state.category = "ALL";
         rebuildCategoryOptions();
         rebuildLookup();
@@ -1257,11 +1448,11 @@
 
     function exportCsv() {
       if (!filtered.length) { toast("Data မရှိပါ။"); return; }
-      const h = ["#","Type","Code","Barcode","Serial","Category","Product Name","System","Count","Variance","Status","Remark"];
+      const h = ["#","Type","Code","Barcode","Serial","Category","Product Name","System","Count","Variance","Status","Remark","Counter 1","Counter 2"];
       const lines = [h.join(",")];
       filtered.forEach((it, i) => {
         const s = Number(it.systemStock || 0), c = Number(it.count || 0), d = c - s, st = getStatus(it);
-        lines.push([i+1,it.type,it.code,it.barcode,it.serial,it.category,it.name,s,c,d,st,it.remark||""].map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(","));
+        lines.push([i+1,it.type,it.code,it.barcode,it.serial,it.category,it.name,s,c,d,st,it.remark||"",state.counter1||"",state.counter2||""].map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(","));
       });
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
@@ -1271,6 +1462,7 @@
     }
 
     applyTheme();
+    populateRosterSelects();
     loadLocal();
     rebuildCategoryOptions();
     updateHistoryBadge();
