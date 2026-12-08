@@ -479,8 +479,8 @@
     .confirm-modal { z-index: 65; }
 
     .modal-card {
-      width: min(560px, 100%);
-      max-height: 80dvh;
+      width: min(600px, 100%);
+      max-height: 82dvh;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -513,11 +513,28 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
       padding: 10px 12px;
       border-radius: 12px;
       background: var(--glass-solid);
       border: 1px solid var(--border);
+    }
+
+    .edit-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .edit-name-input {
+      flex: 1;
+      min-width: 140px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
     }
 
     .toast {
@@ -723,8 +740,9 @@
   <script>
     const DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const DB_PATH = "hha_stock_count/session_and_history.json";
-    const STORE_KEY = "hha_stock_cat_history_v12";
+    const STORE_KEY = "hha_stock_cat_history_v13";
     const LEGACY_KEYS = [
+      "hha_stock_cat_history_v12",
       "hha_stock_cat_history_v11",
       "hha_stock_cat_history_v10",
       "hha_stock_cat_history_v9",
@@ -767,6 +785,7 @@
       saveToName: "Hein Htet Aung & Phuu Akari Zaw",
       customSaveTo: false,
       history: [],
+      editingHistId: null,
       type: "ALL",
       category: "ALL",
       status: "ALL",
@@ -1095,12 +1114,50 @@
     }
 
     function openHistoryModal() {
+      state.editingHistId = null;
       renderHistoryList();
       document.getElementById("historyModal").classList.add("show");
     }
 
     function closeHistoryModal() {
+      state.editingHistId = null;
       document.getElementById("historyModal").classList.remove("show");
+    }
+
+    function startEditHistory(histId) {
+      state.editingHistId = histId;
+      renderHistoryList();
+      const input = document.getElementById(`editInput-${histId}`);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function cancelEditHistory() {
+      state.editingHistId = null;
+      renderHistoryList();
+    }
+
+    function saveEditedHistoryName(histId) {
+      const input = document.getElementById(`editInput-${histId}`);
+      if (!input) return;
+      const newTitle = input.value.trim();
+      if (!newTitle) {
+        toast("နာမည် ထည့်ပေးပါ။");
+        return;
+      }
+      const item = state.history.find(x => x.id === histId);
+      if (!item) return;
+      const oldTitle = item.title;
+      item.title = newTitle;
+      if (state.activeLabel === oldTitle) state.activeLabel = newTitle;
+      if (state.saveToName === oldTitle) state.saveToName = newTitle;
+      state.editingHistId = null;
+      saveLocal();
+      pushCloud(false);
+      renderHistoryList();
+      toast(`"${newTitle}" သို့ ပြောင်းပြီးပါပြီ။`);
     }
 
     function renderHistoryList() {
@@ -1110,6 +1167,24 @@
         return;
       }
       box.innerHTML = state.history.map(h => {
+        if (state.editingHistId === h.id) {
+          return `
+            <div class="history-item">
+              <div class="edit-box">
+                <input
+                  id="editInput-${h.id}"
+                  type="text"
+                  class="edit-name-input"
+                  value="${esc(h.title)}"
+                  placeholder="နာမည်အသစ် ရိုက်ပါ..."
+                  onkeydown="if(event.key==='Enter')saveEditedHistoryName('${h.id}'); if(event.key==='Escape')cancelEditHistory();"
+                />
+                <button type="button" class="btn btn-green" style="padding:4px 10px;" onclick="saveEditedHistoryName('${h.id}')">Save</button>
+                <button type="button" class="btn btn-ghost" style="padding:4px 10px;" onclick="cancelEditHistory()">Cancel</button>
+              </div>
+            </div>
+          `;
+        }
         return `
           <div class="history-item">
             <div style="min-width:0;">
@@ -1118,6 +1193,7 @@
             </div>
             <div style="display:flex; gap:6px; flex-shrink:0;">
               <button type="button" class="btn btn-blue" style="padding:4px 10px;" onclick="loadHistoryItem('${h.id}')">Load</button>
+              <button type="button" class="btn btn-ghost" style="padding:4px 10px;" onclick="startEditHistory('${h.id}')">Edit</button>
               <button type="button" class="btn btn-ghost" style="padding:4px 10px; color:#dc2626;" onclick="askDeleteHistory('${h.id}')">Delete</button>
             </div>
           </div>
