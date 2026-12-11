@@ -479,7 +479,7 @@
     .confirm-modal { z-index: 65; }
 
     .modal-card {
-      width: min(600px, 100%);
+      width: min(620px, 100%);
       max-height: 82dvh;
       padding: 16px;
       display: flex;
@@ -524,17 +524,25 @@
     .edit-box {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
       flex: 1;
       min-width: 220px;
     }
 
     .edit-name-input {
-      flex: 1;
-      min-width: 140px;
+      flex: 1 1 150px;
+      min-width: 130px;
       padding: 5px 9px;
       font-size: 12px;
       font-weight: 600;
+    }
+
+    .edit-date-input {
+      flex: 1 1 150px;
+      min-width: 130px;
+      padding: 5px 9px;
+      font-size: 11.5px;
     }
 
     .toast {
@@ -740,8 +748,9 @@
   <script>
     const DB_URL = "https://hha-stock-count-default-rtdb.asia-southeast1.firebasedatabase.app";
     const DB_PATH = "hha_stock_count/session_and_history.json";
-    const STORE_KEY = "hha_stock_cat_history_v13";
+    const STORE_KEY = "hha_stock_cat_history_v14";
     const LEGACY_KEYS = [
+      "hha_stock_cat_history_v13",
       "hha_stock_cat_history_v12",
       "hha_stock_cat_history_v11",
       "hha_stock_cat_history_v10",
@@ -1140,9 +1149,11 @@
     }
 
     function saveEditedHistoryName(histId) {
-      const input = document.getElementById(`editInput-${histId}`);
-      if (!input) return;
-      const newTitle = input.value.trim();
+      const nameInp = document.getElementById(`editInput-${histId}`);
+      const dateInp = document.getElementById(`editDateInput-${histId}`);
+      if (!nameInp || !dateInp) return;
+      const newTitle = nameInp.value.trim();
+      const newDate = dateInp.value.trim();
       if (!newTitle) {
         toast("နာမည် ထည့်ပေးပါ။");
         return;
@@ -1151,13 +1162,14 @@
       if (!item) return;
       const oldTitle = item.title;
       item.title = newTitle;
+      if (newDate) item.savedAt = newDate;
       if (state.activeLabel === oldTitle) state.activeLabel = newTitle;
       if (state.saveToName === oldTitle) state.saveToName = newTitle;
       state.editingHistId = null;
       saveLocal();
       pushCloud(false);
       renderHistoryList();
-      toast(`"${newTitle}" သို့ ပြောင်းပြီးပါပြီ။`);
+      toast(`"${newTitle}" ကို ပြင်ပြီး သိမ်းလိုက်ပါပြီ။`);
     }
 
     function renderHistoryList() {
@@ -1176,7 +1188,15 @@
                   type="text"
                   class="edit-name-input"
                   value="${esc(h.title)}"
-                  placeholder="နာမည်အသစ် ရိုက်ပါ..."
+                  placeholder="နာမည်..."
+                  onkeydown="if(event.key==='Enter')saveEditedHistoryName('${h.id}'); if(event.key==='Escape')cancelEditHistory();"
+                />
+                <input
+                  id="editDateInput-${h.id}"
+                  type="text"
+                  class="edit-date-input"
+                  value="${esc(h.savedAt)}"
+                  placeholder="Date / Time (12/11/2026, 11:10 AM)..."
                   onkeydown="if(event.key==='Enter')saveEditedHistoryName('${h.id}'); if(event.key==='Escape')cancelEditHistory();"
                 />
                 <button type="button" class="btn btn-green" style="padding:4px 10px;" onclick="saveEditedHistoryName('${h.id}')">Save</button>
